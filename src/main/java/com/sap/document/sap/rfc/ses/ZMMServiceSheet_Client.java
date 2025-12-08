@@ -342,6 +342,7 @@ public class ZMMServiceSheet_Client {
 		service.setServiceFromDate(DateUtil.getDateString(oldASN.getServiceFromDate(), DateUtil.DEFAULT_DATE_FORMAT));
 		service.setServiceToDate(DateUtil.getDateString(oldASN.getServiceToDate(), DateUtil.DEFAULT_DATE_FORMAT));
 		service.setSsnNo(oldASN.getServiceSheetNo());
+		service.setWbsElement(serviceLine.getPoLine().getWbsElement());
 		if(serviceLine.getAsnLineCostCenter()!=null){
 			List<YSERVICECOSTCENTER> yCostCenterList = new ArrayList<>();
 			yCostCenterList=getYSERVICECOSTCENTER(serviceLine);

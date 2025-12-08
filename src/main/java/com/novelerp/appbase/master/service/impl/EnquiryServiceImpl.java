@@ -15,8 +15,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.novelerp.alkyl.component.UserComponent;
 import com.novelerp.alkyl.dao.VendorEnquiryDao;
+import com.novelerp.alkyl.dto.BidderFilterDto;
 import com.novelerp.alkyl.dto.EnquiryDto;
 import com.novelerp.alkyl.dto.PRDto;
+import com.novelerp.alkyl.dto.QcfFilterDto;
 import com.novelerp.alkyl.service.VendorEnquiryService;
 import com.novelerp.appbase.master.service.EnquiryService;
 import com.novelerp.appbase.util.AppBaseConstant;
@@ -77,7 +79,7 @@ public class EnquiryServiceImpl extends AbstractServiceImpl<Bidder, BidderDto> i
 		enquiry.setItemBidList(null);
 		
 		/*enquiry.setPartner(partner);*/
-		
+		enquiry.setIsActive("Y");
 		enquiry.setStatus(AppBaseConstant.BIDDER_STATUS_DRAFTED);
 		enquiry=super.save(enquiry);
 		
@@ -155,14 +157,20 @@ public class EnquiryServiceImpl extends AbstractServiceImpl<Bidder, BidderDto> i
 		}
 		return dto;
 	}
+	
 	@Transactional(propagation=Propagation.REQUIRED)
 	public void sendMail(BidderDto enquiry) {
 		// TODO Auto-generated method stub
 		try {
 			
+//			Map<String, Object> params= new HashMap<>();
+//			params.put("enquiryId",enquiry.getEnquiry().getEnquiryId());
+			
 			Map<String, Object> params= new HashMap<>();
-			params.put("enquiryId",enquiry.getEnquiry().getEnquiryId());
-			// List<ItemBidDto> itemList=itemBidService.findDtos("getItemBidDetailsByenqid", params);
+			params.put("bidderId",enquiry.getBidderId());
+			
+			
+			 List<ItemBidDto> itemList=itemBidService.findDtos("getItemBidByeqnId", params);
 			
 			//List<ItemBidDto> itemList=itemBidService.findDtos("getItemBidDetailsByenqidnew", params);
 			List<ItemBidDto> itemPRList = itembidDao.getprNumber(enquiry.getEnquiry().getEnquiryId());
@@ -171,33 +179,39 @@ public class EnquiryServiceImpl extends AbstractServiceImpl<Bidder, BidderDto> i
 	      
 		  String PRNO = itemPRList.toString().replace("[", "").replace("]", "");
 		  String PlantName=itemPlantList.toString().replace("[", "").replace("]", "");
-		//  String PLANT=itemPlantList.toString().replace("[", "").replace("]", "");
 		  
-//		  String PlantName="";
-//		  if(PLANT.equals("1203")){
-//			  PlantName="Dahej Plant";
-//		  		}
-//		  else if(PLANT.equals("1202")){
-//			  PlantName="Kurkumbh Plant";
-//		  }
-//		  else if(PLANT.equals("1201")) {
-//			  PlantName="Patalganga Plant";
-//		  }
-//		  else if(PLANT.equals("1102")) {
-//			  PlantName="Vashi- HO Plant";
-//		  }
-//		  else
-//		  {
-//			  PlantName=PLANT;
-//		  }
-			 
 			MailDto mailDto = new MailDto();
 			
-//			mailDto.setSubject("New Enquiry!");
+			
+			StringBuilder itemDetailsBuilder = new StringBuilder();
+			itemDetailsBuilder.append("<br/><b>Material Details:</b><br/>");
+			itemDetailsBuilder.append("<table border='1' cellpadding='5' cellspacing='0'>");
+			itemDetailsBuilder.append("<tr><th>Material Code</th><th>Material Description</th></tr>");
+
+			for (ItemBidDto item : itemList) {
+			    itemDetailsBuilder.append("<tr>")
+			        .append("<td>").append(item.getPrLine().getMaterialCode() != null ? item.getPrLine().getMaterialCode() : "").append("</td>")
+			        .append("<td>").append(item.getPrLine().getMaterialDesc() != null ? item.getPrLine().getMaterialDesc() : "").append("</td>")
+			        .append("</tr>");
+			}
+
+			itemDetailsBuilder.append("</table><br/>");
+			
 			mailDto.setSubject("New Enquiry"+"-"+PRNO+"-"+PlantName);
-//			mailDto.setMailContent("<p>Hi</p><br><p>New Enquires have been found. Please Login to Explore.");
-//			mailDto.setMailContent("<p>Hi</p><br><p>New Enquires have been found.<br><br>Enquiry No: "+enquiry.getEnquiry().getEnquiryId()+"<br><br> Please Login on below link to Explore."+"<br><br> https://portal.alkylamines.com/ ");
-			mailDto.setMailContent("<p>Hi</p><br><p>New Enquires have been found.<br><br>Enquiry No: "+enquiry.getEnquiry().getEnquiryId()+"<br><br> Please Login on below link to Explore."+"<br><br><a href=https://portal.alkylamines.com/> https://portal.alkylamines.com/</a><br/><br/><br/>  Regards<br/> Team Alkyl<br/> </body> </html>");
+
+			// Compose the full mail content
+			StringBuilder mailContent = new StringBuilder();
+			mailContent.append("<p>Hi</p>")
+			    .append("<p>New Enquires have been found.<br/><br/>")
+			    .append("Enquiry No: ").append(enquiry.getEnquiry().getEnquiryId()).append("<br/>")
+			    .append(itemDetailsBuilder) // Material details appended here
+			    .append("Please Login on below link to Explore.<br/><br/>")
+			    .append("<a href='https://portal.alkylamines.com/'>https://portal.alkylamines.com/</a>")
+			    .append("<br/><br/>Regards<br/>Team Alkyl<br/></body></html>");
+			
+			// Set mail content
+			mailDto.setMailContent(mailContent.toString());
+			//mailDto.setMailContent("<p>Hi</p><br><p>New Enquires have been found.<br><br>Enquiry No: "+enquiry.getEnquiry().getEnquiryId()+"<br><br> Please Login on below link to Explore."+"<br><br><a href=https://portal.alkylamines.com/> https://portal.alkylamines.com/</a><br/><br/><br/>  Regards<br/> Team Alkyl<br/> </body> </html>");
 			List<String> recipientList = new ArrayList<>();
 			//recipientList.add("ggayatri@yopmail.com");
 			recipientList.add(userComponent.getEmailByBpartnerId(enquiry.getPartner().getbPartnerId()));
@@ -242,6 +256,35 @@ public class EnquiryServiceImpl extends AbstractServiceImpl<Bidder, BidderDto> i
 			}
 		}
 		
+	}
+	
+	
+	@Override
+	public List<EnquiryDto> getQCFByFilter(QcfFilterDto dto) {
+		Map<String, Object> params=getParameterMap(dto);
+		
+		
+		List<EnquiryDto> bidderList=vendorEnquiryDao.getQCFFilterQuery(dto);
+		
+		return bidderList;
+	
+	
+	}
+	private Map<String,Object> getParameterMap(QcfFilterDto dto){
+		Map<String, Object> params = new HashMap<String, Object>();
+		if(dto.getEnqNoFrom()!=null && dto.getEnqNoTo()!=null){
+			params.put("enqNoFrom", dto.getEnqNoFrom());
+			params.put("enqNoTo", dto.getEnqNoTo());
+   		}
+   		if(dto.getEnqNoFrom()!=null && dto.getEnqNoTo()==null){
+   			params.put("enqNoFrom", dto.getEnqNoFrom());
+   		}
+   		if(dto.getEnqNoFrom()==null && dto.getEnqNoTo()!=null){
+   			params.put("enqNoTo", dto.getEnqNoTo());
+   		}
+  
+   	
+   		return params;
 	}
 	
 }

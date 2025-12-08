@@ -57,7 +57,8 @@ import javax.xml.bind.annotation.XmlType;
     "serviceLocation",
     "serviceFromDate",
     "serviceToDate",
-    "ssnNo"
+    "ssnNo",
+    "wbsElement"
     
 })
 public class YSERVICE {
@@ -105,6 +106,8 @@ public class YSERVICE {
     protected String serviceToDate;
     @XmlElement(name = "SERVICENO", required = true)
     protected String ssnNo;
+    @XmlElement(name = "WBSELEMENT", required = true)
+    protected String wbsElement;
     /**
      * Gets the value of the servicecode property.
      * 
@@ -387,6 +390,14 @@ public class YSERVICE {
 
 	public void setSsnNo(String ssnNo) {
 		this.ssnNo = ssnNo;
+	}
+
+	public String getWbsElement() {
+		return wbsElement;
+	}
+
+	public void setWbsElement(String wbsElement) {
+		this.wbsElement = wbsElement;
 	}
 
 

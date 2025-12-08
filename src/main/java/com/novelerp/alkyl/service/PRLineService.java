@@ -27,6 +27,10 @@ public interface PRLineService extends CommonService<PRLine, PRLineDto> {
 	public List<PRLineDto> getPRFromSAPAfterPOCreation(PRLineFilterDto prLineDto);
 
 	public List<PRLineDto> addprToprlineFromSap(List<PRLineDto> prLineList, PRDto pr);
+	
+	public void MarkPRLineInActive(List<PRLineDto> prLineDto);
+
+	boolean updatePRLineStatusAsperSAP(Long PRID);
 
 
 

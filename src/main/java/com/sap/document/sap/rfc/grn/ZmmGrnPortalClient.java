@@ -226,6 +226,10 @@ public class ZmmGrnPortalClient {
 			  zmmgrn.setREFDOCNO(noticeDto.getDeliveryNoteNo());
 		  }
 		  
+		  zmmgrn.setGoodsrecipient(noticeDto.getGoodsRecipient());
+		  zmmgrn.setUnloadingpoint(noticeDto.getUnLoadingPoint());
+		  zmmgrn.setAsntext(noticeDto.getText());
+		  
          return zmmgrn;		
 	}
 	public ZMMGRN getZmmGRN105(AdvanceShipmentNoticeDto noticeDto) {

@@ -54,13 +54,16 @@ public class QuotationValidator implements Validator{
 		}else{
 			if(quotation!=null && quotation.getBidder()!=null && quotation.getBidder().getBidderId()!=null){
 				
-				if(quotation.getBidder().getIncoTerms()==null || quotation.getBidder().getIncoTerms().equals("")) {
-					validationUtil.reject(errors, "Empty IncoTerms", "Please Select Inco Terms.");
-				}
 				
-				if(quotation.getBidder().getVendorIncoDescription()==null || quotation.getBidder().getVendorIncoDescription().equals("")) {
-					validationUtil.reject(errors, "Empty Inco Desc", "Please Enter Inco Description.");
-				}
+				
+//				
+//				if(quotation.getBidder().getIncoTerms()==null || quotation.getBidder().getIncoTerms().equals("")) {
+//					validationUtil.reject(errors, "Empty IncoTerms", "Please Select Inco Terms.");
+//				}
+//				
+//				if(quotation.getBidder().getVendorIncoDescription()==null || quotation.getBidder().getVendorIncoDescription().equals("")) {
+//					validationUtil.reject(errors, "Empty Inco Desc", "Please Enter Inco Description.");
+//				}
 				 
 				if("header_level".equals(quotation.getBidder().getOtherChargeType())){
 					for(PriceBidDto priceBid : quotation.getQuotations()){
@@ -124,7 +127,20 @@ public class QuotationValidator implements Validator{
 					
 				}
 				
+				boolean allItemsOutOfStock = true;
+				
 					for(PriceBidDto newpricebid : quotation.getQuotations()){
+						
+						
+						if (!"Y".equalsIgnoreCase(newpricebid.getMarkoutofstock())) {
+					        allItemsOutOfStock = false;
+//					        break;
+					   // }
+						
+						
+//						if(!newpricebid.getMarkoutofstock().equals("Y"))
+//							
+//						{
 						
 						Map<String, Object> param = new HashMap<String, Object>();
 						param.put("itemBidId", newpricebid.getItemBid().getItemBidId());
@@ -158,13 +174,6 @@ public class QuotationValidator implements Validator{
 								params.put("otherChargesType", null);
 								priceBidService.updateByJpql(params, whereCls);
 							}
-							
-//							if(newpricebid.getDiscountType().equals("") && !"0".equals(newpricebid.getDiscountCharge())) {
-//								validationUtil.reject(errors, "Empty discountType ", "Please Select discountType for Material:"+itemBiddto.get(0).getPrLine().getMaterialCode());
-//								params.put("discountType", null);
-//								int result3 = priceBidService.updateByJpql(params, whereCls);
-//							}
-							
 							}
 						
 					
@@ -180,14 +189,59 @@ public class QuotationValidator implements Validator{
 
 					}
 					
-					if(newpricebid.getTaxRate().equals("") || "0".equals(newpricebid.getTaxRate())) {
-						validationUtil.reject(errors, "Empty taxRate ", "Tax Rate Null for:"+itemBiddto.get(0).getPrLine().getMaterialCode());
+					
+					if(newpricebid.getCgst().equals("")) {
+						newpricebid.setCgst("0");
+					}
+					
+					if(newpricebid.getSgst().equals("")) {
+						newpricebid.setSgst("0");
+					}
+					
+					if(newpricebid.getIgst().equals("")) {
+						newpricebid.setIgst("0");
+					}
+					
+					if(!"0".equals(newpricebid.getCgst()) && "0".equals(newpricebid.getSgst())){
+						validationUtil.reject(errors, "Empty taxRate ", "SGST cannot be null when CGST is provided for:"+itemBiddto.get(0).getPrLine().getMaterialCode());
+
+					}
+					
+					if("0".equals(newpricebid.getCgst()) && !"0".equals(newpricebid.getSgst())){
+						validationUtil.reject(errors, "Empty taxRate ", "CGST cannot be null when SGST is provided for:"+itemBiddto.get(0).getPrLine().getMaterialCode());
+
+					}
+					
+					
+					if(("0".equals(newpricebid.getCgst())) && ("0".equals(newpricebid.getSgst())) && ("0".equals(newpricebid.getIgst()))){
+						validationUtil.reject(errors, "Empty taxRate ", "Please fill one of (CGST & SGST) OR IGST  for:"+itemBiddto.get(0).getPrLine().getMaterialCode());
+
+					}
+						
+//					if("0".equals(Newquotation.getIgst()) && (("0".equals(Newquotation.getSgst())) || "0".equals(Newquotation.getCgst()))){
+//						validationUtil.reject(errors, "Empty taxRate ", "Both CGST and SGST must be provided when IGST is not present for:"+itemBiddto.get(0).getPrLine().getMaterialCode());
+//
+//					}
+					
+					if(!"0".equals(newpricebid.getIgst()) && ((!"0".equals(newpricebid.getSgst())) || !"0".equals(newpricebid.getCgst()))){
+						validationUtil.reject(errors, "Empty taxRate ", "Please fill one of (CGST & SGST) OR IGST for:"+itemBiddto.get(0).getPrLine().getMaterialCode());
 
 					}
 						
 						
 					}
+					}
 					
+					
+					if (!allItemsOutOfStock) {
+					    if (quotation.getBidder().getIncoTerms() == null || quotation.getBidder().getIncoTerms().trim().isEmpty()) {
+					        validationUtil.reject(errors, "Empty IncoTerms", "Please Select Inco Terms.");
+					    }
+
+					    if (quotation.getBidder().getVendorIncoDescription() == null || quotation.getBidder().getVendorIncoDescription().trim().isEmpty()) {
+					        validationUtil.reject(errors, "Empty Inco Desc", "Please Enter Inco Description.");
+					    }
+					}
 					
 //				}
 			/*	boolean result=quotComponent.validateBidEndDateById(quotation.getBidder().getBidderId());
@@ -282,6 +336,10 @@ public class QuotationValidator implements Validator{
 				
 				
 				for(PriceBidDto Newquotation : quotation.getQuotations()) {
+					
+					if(!Newquotation.getMarkoutofstock().equals("Y"))
+						
+					{
 					Map<String, Object> whereCls = AbstractContextServiceImpl.getParamMap("priceBidId", Newquotation.getPriceBidId());
 					Map<String, Object> params = new HashMap<String, Object>(); 
 					
@@ -328,8 +386,46 @@ public class QuotationValidator implements Validator{
 
 					}
 					
-					if(Newquotation.getTaxRate().equals("") || "0".equals(Newquotation.getTaxRate())) {
-						validationUtil.reject(errors, "Empty taxRate ", "Tax Rate Null for:"+itemBiddto.get(0).getPrLine().getMaterialCode());
+//					if(Newquotation.getTaxRate().equals("") || "0".equals(Newquotation.getTaxRate())) {
+//						validationUtil.reject(errors, "Empty taxRate ", "Tax Rate Null for:"+itemBiddto.get(0).getPrLine().getMaterialCode());
+//
+//					}
+					
+					if(Newquotation.getCgst().equals("")) {
+						Newquotation.setCgst("0");
+					}
+					
+					if(Newquotation.getSgst().equals("")) {
+						Newquotation.setSgst("0");
+					}
+					
+					if(Newquotation.getIgst().equals("")) {
+						Newquotation.setIgst("0");
+					}
+					
+					if(!"0".equals(Newquotation.getCgst()) && "0".equals(Newquotation.getSgst())){
+						validationUtil.reject(errors, "Empty taxRate ", "SGST cannot be null when CGST is provided for:"+itemBiddto.get(0).getPrLine().getMaterialCode());
+
+					}
+					
+					if("0".equals(Newquotation.getCgst()) && !"0".equals(Newquotation.getSgst())){
+						validationUtil.reject(errors, "Empty taxRate ", "CGST cannot be null when SGST is provided for:"+itemBiddto.get(0).getPrLine().getMaterialCode());
+
+					}
+					
+					
+					if(("0".equals(Newquotation.getCgst())) && ("0".equals(Newquotation.getSgst())) && ("0".equals(Newquotation.getIgst()))){
+						validationUtil.reject(errors, "Empty taxRate ", "Please fill one of (CGST & SGST) OR IGST  for:"+itemBiddto.get(0).getPrLine().getMaterialCode());
+
+					}
+						
+//					if("0".equals(Newquotation.getIgst()) && (("0".equals(Newquotation.getSgst())) || "0".equals(Newquotation.getCgst()))){
+//						validationUtil.reject(errors, "Empty taxRate ", "Both CGST and SGST must be provided when IGST is not present for:"+itemBiddto.get(0).getPrLine().getMaterialCode());
+//
+//					}
+					
+					if(!"0".equals(Newquotation.getIgst()) && ((!"0".equals(Newquotation.getSgst())) || !"0".equals(Newquotation.getCgst()))){
+						validationUtil.reject(errors, "Empty taxRate ", "Please fill one of (CGST & SGST) OR IGST for:"+itemBiddto.get(0).getPrLine().getMaterialCode());
 
 					}
 //					
@@ -341,7 +437,7 @@ public class QuotationValidator implements Validator{
 //						int result4 = priceBidService.updateByJpql(params, whereCls);
 //					}
 //					}
-				}
+			//	}
 //				if("header_level".equals(quotation.getBidder().getOtherChargeType())){
 //					for(PriceBidDto priceBid : quotation.getQuotations()){
 //						priceBid.setFreightChargeRate(0);
@@ -354,9 +450,9 @@ public class QuotationValidator implements Validator{
 //						priceBid.setPerQtyDiscount(0);
 //						//priceBid.setNetRate(0);
 //					}
-//				}
+				}
 		
-				
+				}
 			}else{
 				validationUtil.reject(errors, "Empty Bidder Details ", "Please try again later.");
 			}

@@ -38,11 +38,13 @@ import com.novelerp.alkyl.dto.AdvanceShipmentNoticeLineDto;
 import com.novelerp.alkyl.dto.AnnexureDto;
 import com.novelerp.alkyl.service.AnnexureService;
 import com.novelerp.alkyl.service.WinnerSelectionService;
+import com.novelerp.appbase.master.service.ReferenceListService;
 import com.novelerp.appbase.util.AppBaseConstant;
 import com.novelerp.appcontext.service.MediaService;
 import com.novelerp.appcontext.service.impl.AbstractContextServiceImpl;
 import com.novelerp.commons.util.CommonUtil;
 import com.novelerp.core.dto.CustomResponseDto;
+import com.novelerp.core.util.CoreReferenceConstants;
 import com.novelerp.core.util.DateUtil;
 import com.novelerp.eat.dto.PriceBidDto;
 import com.novelerp.eat.dto.WinnerSelectionDto;
@@ -66,6 +68,9 @@ public class ZQCFAnnexureClient {
 	
 	@Autowired
 	private PriceBidService priceBidService;
+	
+	@Autowired
+	private ReferenceListService refListService;
 	
 	@Autowired
 	@Qualifier(value=AppBaseConstant.FTP_MEDIA_SERVICE_IMPL)
@@ -388,6 +393,7 @@ public class ZQCFAnnexureClient {
 	
 	@Transactional(propagation=Propagation.REQUIRES_NEW, readOnly=true)
 	private List<ZQCFVENDOR_Type> getWinnerSelection(Long id){
+	
 		List<ZQCFVENDOR_Type> winnerList = new ArrayList<>();
 		Map<String, Object> param = new HashMap<String, Object>();
 		param.put("annexureId", id);
@@ -399,9 +405,37 @@ public class ZQCFAnnexureClient {
 			winner.setValiditydateto(DateUtil.getDateString(dto.getItemBid().getBidder().getValidityDateTo(),DateUtil.DEFAULT_DATE_FORMAT));
 			winner.setIncoterms(dto.getItemBid().getBidder().getIncoTerms());
 			winner.setIncodescription(dto.getItemBid().getBidder().getVendorIncoDescription());
+			winner.setPaymentterms(dto.getItemBid().getBidder().getNegotiatorPaymentTerms());
 			winner.setQuotationrefno(dto.getItemBid().getBidder().getVendorOfferNo());
 			winner.setQuotationrefdate(DateUtil.getDateString(dto.getItemBid().getBidder().getVendorOfferDate(),DateUtil.DEFAULT_DATE_FORMAT));
 			winner.setRfqno(dto.getItemBid().getBidder().getSaprfqno());
+			if(dto.getItemBid().getBidder().getOtherChargeType().equals("header_level")) {
+				if(dto.getItemBid().getBidder().getHeaderFreightType().equals("lumpsum")) {
+					winner.setFreightcondition(AppBaseConstant.Freight_Lumpsum);
+				}
+				
+				if(dto.getItemBid().getBidder().getHeaderPKFWDType().equals("lumpsum")) {
+					winner.setPckgfwdcondition(AppBaseConstant.PCKGFWD_Lumpsum);
+				}
+				
+				if(dto.getItemBid().getBidder().getHeaderPKFWDType().equals("percent")) {
+					winner.setPckgfwdcondition(AppBaseConstant.PCKGFWD_Percent);
+				}
+				
+				if(dto.getItemBid().getBidder().getHeaderOtherType().equals("lumpsum")) {
+					winner.setOtherchargescondition(AppBaseConstant.Othercharge_Lumpsum);
+				}
+				
+				if(dto.getItemBid().getBidder().getHeaderOtherType().equals("percent")) {
+					winner.setOtherchargescondition(AppBaseConstant.Othercharge_Percent);
+				}
+				
+				winner.setFreightvalue(dto.getItemBid().getBidder().getTotalFreight());
+				winner.setPckgfwdvalue(dto.getItemBid().getBidder().getTotalPKFWD());
+				winner.setOtherchargesvalue(dto.getItemBid().getBidder().getOtherRates());
+				
+			}
+			
 			winner.setRfqline(getRFQLine(dto));
 			winnerList.add(winner);
 		}
@@ -426,12 +460,33 @@ public class ZQCFAnnexureClient {
 		rfq.setPrno(dto.getItemBid().getPrLine().getPr().getPrNumber());
 		rfq.setPritem(dto.getItemBid().getPrLine().getPrLineNumber());
 		rfq.setPrdate(DateUtil.getDateString(dto.getItemBid().getPrLine().getPr().getDate(),DateUtil.DEFAULT_DATE_FORMAT));
-		rfq.setFreighttype(priceBid.getFreightChargesType());
+//		rfq.setFreighttype(priceBid.getFreightChargesType());
 		rfq.setFreightvalue(String.valueOf(priceBid.getFreightChargeRate()));
-		rfq.setPftype(priceBid.getPackingFwdChargeType());
+//		rfq.setPftype(priceBid.getPackingFwdChargeType());
 		rfq.setPfvalue(String.valueOf(priceBid.getPackingFwdCharge()));
-		rfq.setOthertype(priceBid.getOtherChargesType());
+//		rfq.setOthertype(priceBid.getOtherChargesType());
 		rfq.setOthervalue(String.valueOf(priceBid.getOtherChargesRate()));
+		
+		if(dto.getItemBid().getBidder().getOtherChargeType().equals("item_level")) {
+		     if(priceBid.getFreightChargesType().equals("perUnit")) {
+		    	 rfq.setFreightcondition(AppBaseConstant.Freight_perUnit);
+		     } 
+		     
+		     if(priceBid.getPackingFwdChargeType().equals("percent")) {
+		    	 rfq.setPckgfwdcondition(AppBaseConstant.PCKGFWD_Percent);
+		     }
+		     
+		     if(priceBid.getOtherChargesType().equals("perUnit")) {
+		    	 rfq.setOtherchargescondition(AppBaseConstant.Othercharge_perUnit);
+		     }
+		     
+		     if(priceBid.getOtherChargesType().equals("percent")) {
+		    	 rfq.setPckgfwdcondition(AppBaseConstant.Othercharge_Percent);
+		     }
+		     
+		     
+		}
+		
 		rfq.setTaxcode(priceBid.getTaxRate());
 //		rfq.setNetprice(String.valueOf(priceBid.getNetRate()));
 		rfq.setNetprice(String.valueOf((priceBid.getNetRate()+ priceBid.getCompleteOther())/priceBid.getItemBid().getQuantity()));

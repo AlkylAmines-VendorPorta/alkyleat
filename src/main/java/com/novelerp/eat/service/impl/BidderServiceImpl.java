@@ -31,6 +31,7 @@ import com.novelerp.appbase.master.service.MailTemplateService;
 import com.novelerp.appbase.util.AppBaseConstant;
 import com.novelerp.appcontext.dto.BPartnerDto;
 import com.novelerp.appcontext.dto.UserDto;
+import com.novelerp.appcontext.entity.User;
 import com.novelerp.appcontext.service.ContextService;
 import com.novelerp.appcontext.service.SystemConfiguratorService;
 import com.novelerp.appcontext.service.UserService;
@@ -963,7 +964,10 @@ public class BidderServiceImpl extends AbstractContextServiceImpl<Bidder, Bidder
 		params.put("totalPackingChargeAmt", bidder.getTotalPackingChargeAmt());
 		params.put("totalOtherChargeAmt", bidder.getTotalOtherChargeAmt());
 		params.put("vendorIncoDescription", bidder.getVendorIncoDescription());
-		params.put("saprfqno", bidder.getSaprfqno());
+		
+//		if(!bidder.getIsrfqnogenerated().equals("Y")) {
+//		     params.put("saprfqno", bidder.getSaprfqno());
+//	     }
 //		if (bidder.getStatus().equals("SBMT")) {
 //		params.put("rfqNo", bidderDao.getNewrfqNo());
 //		}
@@ -1005,6 +1009,27 @@ public class BidderServiceImpl extends AbstractContextServiceImpl<Bidder, Bidder
 	@Override
 	public List<BidderDto> getBidderByFilter(BidderFilterDto dto) {
 		Map<String, Object> params=getParameterMap(dto);
+//		User loggedinUser = new User();
+//		loggedinUser.setUserId(contextService.getUser().getUserId());
+		
+//		if(dto.getBuyerCode()=="") {
+//			dto.setBuyerCode(null);
+//		}
+//		if(dto.getBiiderStatus()=="") {
+//			dto.setBiiderStatus(null);
+//		}
+//		if(dto.getEnqStatus()=="") {
+//			dto.setEnqStatus(null);
+//		}
+//		if(dto.getVendorCode()=="") {
+//			dto.setVendorCode(null);;
+//		}
+		
+		if(dto.getBiiderStatus()==null && dto.getBuyerCode()==null && dto.getEnqDateFrom()==null && dto.getEnqDateTo()==null && dto.getEnqStatus()==null && dto.getEnqEndDateFrom()==null && dto.getEnqEndDateTo()==null && dto.getVendorCode()==null && dto.getEnqNoFrom()==null && dto.getEnqDateTo()==null  ){
+			params.put("loggedInUserId", contextService.getUser().getUserId());
+   		}
+		
+		
 		String query=bidderDao.getBidderFilterQuery(dto);
 		List<BidderDto> bidderList=findDtosByQuery(query, params);
 		return bidderList;

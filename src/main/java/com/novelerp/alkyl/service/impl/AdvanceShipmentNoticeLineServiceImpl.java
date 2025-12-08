@@ -224,6 +224,8 @@ public class AdvanceShipmentNoticeLineServiceImpl extends AbstractContextService
 		if(CommonUtil.isCollectionEmpty(asnLines)){
 			return false;
 		}
+		
+		int result=0;
 		for(AdvanceShipmentNoticeLineDto asnLine : asnLines){
 			asnLine.setAdvanceshipmentnotice(asn);
 			if(asnLine!=null){
@@ -234,7 +236,9 @@ public class AdvanceShipmentNoticeLineServiceImpl extends AbstractContextService
 				propertyValueMap.put("storageLocation", asnLine.getStorageLocation());
 				propertyValueMap.put("valueType", asnLine.getValueType());
 				
-				int result = updateByJpql(propertyValueMap, 
+//				int result = updateByJpql(propertyValueMap, 
+//						AbstractContextServiceImpl.getParamMap("advanceShipmentNoticeLineId", asnLine.getAdvanceShipmentNoticeLineId()));
+				 result = updateByJpql(propertyValueMap, 
 						AbstractContextServiceImpl.getParamMap("advanceShipmentNoticeLineId", asnLine.getAdvanceShipmentNoticeLineId()));
 				if(result>0){
 					if(asnLine.getPoLine()!=null){
@@ -260,24 +264,11 @@ public class AdvanceShipmentNoticeLineServiceImpl extends AbstractContextService
 				
 			}
 		}
-		boolean result= asnService.updateNewASNGateOutStatus(asn.getAdvanceShipmentNoticeId());
-//		if(!result){
-//			Map<String , Object> param = null;
-//			Map<String , Object> where = null;
-//			
-//		//	param = AbstractContextServiceImpl.getParamMap("status", AppBaseConstant.ASN_STATUS_105);
-//		//	param = AbstractContextServiceImpl.getParamMap("status", AppBaseConstant.ASN_STATUS_105_IN_Progress);
-//			param = AbstractContextServiceImpl.getParamMap("isGrn","Y");
-//		//	param.put("isGrn","Y" );
-//			param.put("grnDate", new Date());
-////			param.put("grnPostedby", contextService.getUser());
-//			where = AbstractContextServiceImpl.getParamMap("advanceShipmentNoticeId",asn.getAdvanceShipmentNoticeId() );
-//			result= asnService.updateByJpql(param,where)>0;
-//		}
+		//boolean result= asnService.updateNewASNGateOutStatus(asn.getAdvanceShipmentNoticeId());
+//		return result;
+		return result>0;
 		
-	//	zmmGrnPortalClient.setASNForMoveType105(asnLines);
-		
-		return result;
+		//return true;
 	}
 	
 	
@@ -627,6 +618,18 @@ public class AdvanceShipmentNoticeLineServiceImpl extends AbstractContextService
 		
 		if(dto.getStatus().equals("103_Posted")) {
 			param.add(AppBaseConstant.ASN_STATUS_103_Posted);
+			params.put("status", param);
+			
+		}
+		
+		if(dto.getStatus().equals("GATE_OUT_103_PENDING")) {
+			param.add(AppBaseConstant.ASN_STATUS_GATE_OUT_103_PENDING);
+			params.put("status", param);
+			
+		}
+		
+		if(dto.getStatus().equals("GATE_OUT_105_PENDING")) {
+			param.add(AppBaseConstant.ASN_STATUS_GATE_OUT_105_PENDING);
 			params.put("status", param);
 			
 		}

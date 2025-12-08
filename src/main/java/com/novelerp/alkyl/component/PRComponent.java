@@ -1,6 +1,7 @@
 package com.novelerp.alkyl.component;
 
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -24,6 +25,7 @@ import com.novelerp.alkyl.service.PRAttachmentService;
 import com.novelerp.alkyl.service.PRLineService;
 import com.novelerp.alkyl.service.PRService;
 import com.novelerp.alkyl.service.ThirdPartyPRApproverService;
+import com.novelerp.alkyl.service.VendorEnquiryService;
 import com.novelerp.appbase.master.dto.MailTemplateDto;
 import com.novelerp.appbase.master.service.MailTemplateService;
 import com.novelerp.appbase.util.AppBaseConstant;
@@ -36,9 +38,12 @@ import com.novelerp.appcontext.service.UserService;
 import com.novelerp.appcontext.service.impl.AbstractContextServiceImpl;
 import com.novelerp.commons.util.CommonUtil;
 import com.novelerp.core.dto.Errors;
+import com.novelerp.core.dto.MailDto;
 import com.novelerp.core.service.MailService;
 import com.novelerp.eat.dto.BidderDto;
+import com.novelerp.eat.dto.ItemBidDto;
 import com.novelerp.eat.service.BidderService;
+import com.novelerp.eat.service.ItemBidService;
 
 @Component
 public class PRComponent {
@@ -72,6 +77,12 @@ public class PRComponent {
 	private ContextService contextService;
 	@Autowired
 	private MailService mailService;
+	
+	@Autowired
+	private ItemBidService itemBidService;
+	
+	@Autowired
+	private VendorEnquiryService vendorEnquiryService;
 	
 	public Errors fetchPRFromFTP(){
 		Errors errors = new Errors();
@@ -238,10 +249,10 @@ public class PRComponent {
 			}else{
 				prLine.setFixedVendor(null);
 			}
-            if(prLine.getBuyer()!=null && !CommonUtil.isStringEmpty(prLine.getBuyer().getUserName())){
+            if(prLine.getBuyer()!=null && !CommonUtil.isStringEmpty(prLine.getPurchaseGroup())){
 				
 				//UserDto buyer = userService.findDto("getUserBYUserName",AbstractContextServiceImpl.getParamMap("username", prLine.getBuyer().getUserName()));
-            	UserDto buyer = userService.findDto("getUserBYUserNameBuyer",AbstractContextServiceImpl.getParamMap("username", prLine.getBuyer().getUserName()));
+            	UserDto buyer = userService.findDto("getUserBYUserNameBuyer",AbstractContextServiceImpl.getParamMap("purchaseGroup", prLine.getPurchaseGroup()));
 				if(buyer==null){
 					return false;
 				}
@@ -407,43 +418,185 @@ public class PRComponent {
 		return prLineService.findDtos("getPRLineForBuyer",null);
 	}
 	
+//	@Transactional(propagation=Propagation.REQUIRES_NEW,readOnly=true)
+//	public void sendMainQuatationSubmition(Long bidderId) {
+//		BidderDto bidder=bidderService.findDto("getBidByBidderId", AbstractContextServiceImpl.getParamMap("bidderId", bidderId));
+//		MailTemplateDto mailTemplate = mailTemplateService
+//				.getMailTemplateFromTemplateType(AppBaseConstant.QUATATION_SUBMITION_TEMPLATE);
+//		if (mailTemplate != null && bidder != null && bidder.getEnquiry().getCreatedBy().getEmail() != null) {
+//			// Map<String, Object> params =
+//			// AbstractContextServiceImpl.getParamMap("plant",
+//			// asnDto.getPo().getPoLineList().get(0).getPlant());
+//			// params.put("roleValue",
+//			// AppBaseConstant.ROLE_COMMERCIAL_ADMIN);
+//			// UserDto commercial =
+//			// userService.findDto("getUserByRoleAndPlant", params);
+//			Map<String, Object> map = new HashMap<>();
+//			String subject = mailTemplate.getSubject();
+////			subject = subject.replace("@ENQ_NO@", bidder.getEnquiry().getEnqNo());
+//			subject = subject.replace("@ENQ_NO@", bidder.getEnquiry().getEnquiryId().toString());
+//			mailTemplate.setSubject(subject);
+////			map.put("@ENQ_NO@", bidder.getEnquiry().getEnqNo());
+//			map.put("@ENQ_NO@", bidder.getEnquiry().getEnquiryId().toString());
+//			map.put("@VendorName@", bidder.getPartner().getName());
+//
+//			List<String> toEmailIds = new ArrayList<>();
+//			toEmailIds.add(bidder.getEnquiry().getCreatedBy().getEmail());
+//			
+//
+//			List<String> ccEmailIds = new ArrayList<>();
+//			//ccEmailIds.add(reqBy.getEmail());
+//		//	 ccEmailIds.add(AppBaseConstant.PURCHASE_TEAM);
+//			// if (commercial != null) {
+//			// ccEmailIds.add(commercial.getEmail());
+//			// }
+//
+//			mailService.sentMailByTemplateAsync(mailTemplate, map, toEmailIds, ccEmailIds, true);
+//		}
+//		
+//	}
+	
 	@Transactional(propagation=Propagation.REQUIRES_NEW,readOnly=true)
 	public void sendMainQuatationSubmition(Long bidderId) {
-		BidderDto bidder=bidderService.findDto("getBidByBidderId", AbstractContextServiceImpl.getParamMap("bidderId", bidderId));
-		MailTemplateDto mailTemplate = mailTemplateService
-				.getMailTemplateFromTemplateType(AppBaseConstant.QUATATION_SUBMITION_TEMPLATE);
-		if (mailTemplate != null && bidder != null && bidder.getEnquiry().getCreatedBy().getEmail() != null) {
-			// Map<String, Object> params =
-			// AbstractContextServiceImpl.getParamMap("plant",
-			// asnDto.getPo().getPoLineList().get(0).getPlant());
-			// params.put("roleValue",
-			// AppBaseConstant.ROLE_COMMERCIAL_ADMIN);
-			// UserDto commercial =
-			// userService.findDto("getUserByRoleAndPlant", params);
-			Map<String, Object> map = new HashMap<>();
-			String subject = mailTemplate.getSubject();
-//			subject = subject.replace("@ENQ_NO@", bidder.getEnquiry().getEnqNo());
-			subject = subject.replace("@ENQ_NO@", bidder.getEnquiry().getEnquiryId().toString());
-			mailTemplate.setSubject(subject);
-//			map.put("@ENQ_NO@", bidder.getEnquiry().getEnqNo());
-			map.put("@ENQ_NO@", bidder.getEnquiry().getEnquiryId().toString());
-			map.put("@VendorName@", bidder.getPartner().getName());
-
-			List<String> toEmailIds = new ArrayList<>();
-			toEmailIds.add(bidder.getEnquiry().getCreatedBy().getEmail());
+		try {
 			
+			Map<String, Object> params= new HashMap<>();
+			params.put("bidderId",bidderId);
+			
+			BidderDto bidder=bidderService.findDto("getBidByBidderId", AbstractContextServiceImpl.getParamMap("bidderId", bidderId));
+			List<ItemBidDto> itemList=itemBidService.findDtos("getItemBidByeqnId", params);
+			MailDto mailDto = new MailDto();
+			
+			
+			StringBuilder itemDetailsBuilder = new StringBuilder();
+			itemDetailsBuilder.append("<br/><b>Material Details:</b><br/>");
+			itemDetailsBuilder.append("<table border='1' cellpadding='5' cellspacing='0'>");
+			itemDetailsBuilder.append("<tr><th>Material Code</th><th>Material Description</th></tr>");
 
-			List<String> ccEmailIds = new ArrayList<>();
-			//ccEmailIds.add(reqBy.getEmail());
-		//	 ccEmailIds.add(AppBaseConstant.PURCHASE_TEAM);
-			// if (commercial != null) {
-			// ccEmailIds.add(commercial.getEmail());
-			// }
+			for (ItemBidDto item : itemList) {
+			    itemDetailsBuilder.append("<tr>")
+			        .append("<td>").append(item.getPrLine().getMaterialCode() != null ? item.getPrLine().getMaterialCode() : "").append("</td>")
+			        .append("<td>").append(item.getPrLine().getMaterialDesc() != null ? item.getPrLine().getMaterialDesc() : "").append("</td>")
+			        .append("</tr>");
+			}
 
-			mailService.sentMailByTemplateAsync(mailTemplate, map, toEmailIds, ccEmailIds, true);
+			itemDetailsBuilder.append("</table><br/>");
+			
+			mailDto.setSubject("Quotation Submitted against ENQ NO - "+ bidder.getEnquiry().getEnquiryId().toString());
+
+			// Compose the full mail content
+			StringBuilder mailContent = new StringBuilder();
+			mailContent.append("<html><body>")
+		    .append("<p>Dear Sir / Madam,</p>")
+		    .append("<p>Quotation against Enquiry No: ")
+		    .append(bidder.getEnquiry().getEnquiryId().toString())
+		    .append(" is submitted by vendor: <strong>")
+		    .append(bidder.getPartner().getName()) 
+		    .append("</strong>.</p>")
+//		    .append("<br/>")    
+		    .append(itemDetailsBuilder) // Appends material/item details
+		    .append("<p>Please Login on below link to Accept/Reject Offer</p>")
+		    .append("<p><a href='https://portal.alkylamines.com/'>https://portal.alkylamines.com/</a></p>")
+//		    .append("<br/>")
+		    .append("<p>Regards,<br/>Team Alkyl</p>")
+		    .append("</body></html>");
+			
+			// Set mail content
+			mailDto.setMailContent(mailContent.toString());
+			List<String> recipientList = new ArrayList<>();
+			//recipientList.add("ggayatri@yopmail.com");
+			recipientList.add(bidder.getEnquiry().getCreatedBy().getEmail());
+			mailDto.setRecipientList(recipientList);
+			List<String> CcList = new ArrayList<>();
+			//CcList.add(enquiry.getEnquiry().getCreatedBy().getEmail());
+		//	CcList.add(ib.getBidder().getEnquiry().getCreatedBy().getEmail());
+			mailDto.setCcList(CcList);
+			mailService.sendEmail(mailDto,true);
+			
+		} catch (Exception e) {
+			log.info("ERROR",e.getMessage());
 		}
 		
 	}
+	
+	@Transactional(propagation=Propagation.REQUIRES_NEW,readOnly=true)
+	public void sendRegretNotification(Long bidderId) {
+		try {
+			
+			Map<String, Object> params= new HashMap<>();
+			params.put("bidderId",bidderId);
+			
+			BidderDto bidder=bidderService.findDto("getBidByBidderId", AbstractContextServiceImpl.getParamMap("bidderId", bidderId));
+			List<ItemBidDto> itemList=itemBidService.findDtos("getItemBidByeqnId", params);
+			
+			
+			HashMap<String, Object> prMap=new HashMap<>();
+			prMap.put("code", "close");
+			vendorEnquiryService.updateByJpql(prMap, AbstractContextServiceImpl.getParamMap("enquiryId", bidder.getEnquiry().getEnquiryId()));
+			
+			Map<String, Object> param = AbstractContextServiceImpl.getParamMap("isActive", "N");
+			bidderService.updateByJpql(param,AbstractContextServiceImpl.getParamMap("bidderId", bidderId));
+			
+			MailDto mailDto = new MailDto();		
+			StringBuilder itemDetailsBuilder = new StringBuilder();
+			itemDetailsBuilder.append("<br/><b>Material Details:</b><br/>");
+			itemDetailsBuilder.append("<table border='1' cellpadding='5' cellspacing='0'>");
+			itemDetailsBuilder.append("<tr><th>Material Code</th><th>Material Description</th></tr>");
+
+			for (ItemBidDto item : itemList) {
+			    itemDetailsBuilder.append("<tr>")
+			        .append("<td>").append(item.getPrLine().getMaterialCode() != null ? item.getPrLine().getMaterialCode() : "").append("</td>")
+			        .append("<td>").append(item.getPrLine().getMaterialDesc() != null ? item.getPrLine().getMaterialDesc() : "").append("</td>")
+			        .append("</tr>");
+			}
+
+			itemDetailsBuilder.append("</table><br/>");
+			
+			mailDto.setSubject("Regret Notification - All Quotation Items Out of Stock against Enq No "+ bidder.getEnquiry().getEnquiryId().toString());
+
+			// Compose the full mail content
+			StringBuilder mailContent = new StringBuilder();
+			mailContent.append("<html><body>")
+		    .append("<p>Dear Sir / Madam,</p>")
+		    .append("<p>This is to inform you that the quotation")
+		    .append(" submitted by vendor: ")
+		    .append(bidder.getPartner().getName()) 
+		    .append(" contains no available items.</p>")
+		    .append("<p>Hence, it has been marked as regret.</p>")
+		    
+		  
+		    
+//		    .append("<br/>")    
+		    .append(itemDetailsBuilder) // Appends material/item details
+//		    .append("<p>Please Login on below link to Accept/Reject Offer</p>")
+//		    .append("<p><a href='https://portal.alkylamines.com/'>https://portal.alkylamines.com/</a></p>")
+//		    .append("<br/>")
+		    .append("<p>Regards,<br/>Team Alkyl</p>")
+		    .append("</body></html>");
+			
+			// Set mail content
+			mailDto.setMailContent(mailContent.toString());
+			List<String> recipientList = new ArrayList<>();
+			//recipientList.add("ggayatri@yopmail.com");
+			recipientList.add(bidder.getEnquiry().getCreatedBy().getEmail());
+			mailDto.setRecipientList(recipientList);
+			List<String> CcList = new ArrayList<>();
+			//CcList.add(enquiry.getEnquiry().getCreatedBy().getEmail());
+		//	CcList.add(ib.getBidder().getEnquiry().getCreatedBy().getEmail());
+			mailDto.setCcList(CcList);
+			mailService.sendEmail(mailDto,true);
+			
+		} catch (Exception e) {
+			log.info("ERROR",e.getMessage());
+		}
+		
+	}
+
+	
+	
+	
+	
+	
 	@Transactional(propagation=Propagation.REQUIRES_NEW,readOnly=true)
 	public PRLineDto findPRLineByPR(String prNumber, Long prID,String lineNo){
 		Map<String, Object> params = new HashMap<String, Object>();

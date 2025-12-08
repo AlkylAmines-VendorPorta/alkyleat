@@ -32,22 +32,27 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseBody;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ibm.icu.text.SimpleDateFormat;
 import com.novelerp.alkyl.component.AnnexureComponent;
+import com.novelerp.alkyl.dao.VendorEnquiryDao;
 import com.novelerp.alkyl.dto.AnnexureDto;
+import com.novelerp.alkyl.dto.BidderFilterDto;
 import com.novelerp.alkyl.dto.EnquiryDto;
 import com.novelerp.alkyl.dto.PRDto;
 import com.novelerp.alkyl.dto.PRLineDto;
 import com.novelerp.alkyl.dto.PraposedReasonDto;
+import com.novelerp.alkyl.dto.QcfFilterDto;
 import com.novelerp.alkyl.service.AnnexureService;
 import com.novelerp.alkyl.service.PRLineService;
 import com.novelerp.alkyl.service.PRService;
 import com.novelerp.alkyl.service.VendorEnquiryService;
 import com.novelerp.core.dto.ResponseDto;
+import com.novelerp.appbase.master.service.EnquiryService;
 import com.novelerp.appbase.master.service.ReferenceListService;
 import com.novelerp.appbase.util.AppBaseConstant;
 import com.novelerp.appcontext.dto.BPartnerDto;
@@ -107,6 +112,12 @@ public class QCFController {
 	
 	@Autowired
 	private ItemBidService itemBidService;
+	
+	@Autowired
+	private VendorEnquiryDao vendorEnquiryDao;
+	
+	@Autowired
+	private EnquiryService enquiryService;
 
 	/*
 	 * @Autowired private WinnerSelectionService winnerSelectionService;
@@ -144,7 +155,9 @@ public class QCFController {
 			/*prList = prService.findDtos("getPR", null);*/
 			 Map<String , Object> params = new HashMap<String, Object>();
 	           /* params.put("currentDate",new Date());*/
-			enquiryList=vendorEnquiryService.findDtos("getEnquiryForQCF", params);
+//			enquiryList=vendorEnquiryService.findDtos("getEnquiryForQCF", params);
+			 
+			 enquiryList=vendorEnquiryDao.getBidEnqDetails();
 		}
 		/*
 		 * List<UserDto> buyerList=userService.findDtos("getUserListByRole",
@@ -175,6 +188,34 @@ public class QCFController {
 
 		return resp;
 	}
+	
+	
+	
+	@PostMapping(value = "/getQcfPRbyFilter")
+	public @ResponseBody CustomResponseDto getQcfPRbyFilter(@RequestBody QcfFilterDto dto) {
+		CustomResponseDto resp = null;
+		
+		List<EnquiryDto> enquiryList = new ArrayList<EnquiryDto>();
+		
+			/*prList = prService.findDtos("getPR", null);*/
+			 Map<String , Object> params = new HashMap<String, Object>();
+	         
+			// enquiryList=vendorEnquiryDao.getBidEnqDetails();
+			  enquiryList=enquiryService.getQCFByFilter(dto);
+			  resp=new CustomResponseDto("enquiryList", enquiryList);
+
+		return resp;
+	}
+	
+//	@PostMapping(value="/getQCFByFilter")
+//	public @ResponseBody CustomResponseDto getBidderByFilter(@RequestBody QcfFilterDto dto) {
+//		CustomResponseDto resp = null;
+//		List<EnquiryDto> enquiryList=enquiryService.getQCFByFilter(dto);
+//		resp=new CustomResponseDto("enquiryList", enquiryList);
+//	
+//		return resp;
+//		
+//	}
 
 
 	@PostMapping(value = "/getQCF/{prId}")
@@ -336,8 +377,8 @@ public class QCFController {
 				// Install the all-trusting host verifier
 				HttpsURLConnection.setDefaultHostnameVerifier(allHostsValid);
 				
-				String url="https://172.18.2.29:44300/sap/bc/yweb03_WS_62?sap-client=100&JSON="+vendor;
-		//		String url="https://172.18.2.36:44300/sap/bc/yweb03_WS_62?sap-client=100&JSON="+vendor;
+			//	String url="https://172.18.2.29:44300/sap/bc/yweb03_WS_62?sap-client=100&JSON="+vendor;
+				String url="https://172.18.2.36:44300/sap/bc/yweb03_WS_62?sap-client=100&JSON="+vendor;
 				 URLConnection request=null;   
 				try {
 //					URL u = new URL(url);
@@ -369,9 +410,8 @@ public class QCFController {
 							if(bidderrfq.getPartner().getVendorSapCode().equals(vendorCode)) {
 								
 								Map<String, Object> param = AbstractContextServiceImpl.getParamMap("saprfqno", rfqNo);
-//								param.put("saprfqno", rfqNo);
-							int	result = bidderService.updateByJpql(param,
-										AbstractContextServiceImpl.getParamMap("bidderId", bidderrfq.getBidderId()));
+								param.put("isrfqnogenerated", "Y");
+							int	result = bidderService.updateByJpql(param,AbstractContextServiceImpl.getParamMap("bidderId", bidderrfq.getBidderId()));
 									resp.setMessage("RFQ " +rfqNo + " Generated Successfully" );
 									resp.setHasError(false);
 								
@@ -387,8 +427,12 @@ public class QCFController {
 					
 			        } catch (MalformedURLException ex) {
 			            ex.printStackTrace();
+			            resp.setMessage("RFQ Generation Failed");
+						resp.setHasError(true);
 			        } catch (IOException ex) {
 			            ex.printStackTrace();
+			            resp.setMessage("RFQ Generation Failed");
+						resp.setHasError(true);
 			        }
 				finally {
 			            if (request != null) {
@@ -532,4 +576,7 @@ public class QCFController {
 
 		return resp;
 	}
+	
+	
+
 }

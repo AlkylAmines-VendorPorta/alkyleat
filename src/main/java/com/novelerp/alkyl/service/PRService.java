@@ -25,5 +25,9 @@ public interface PRService extends CommonService<PR, PRDto> {
 	public List<PRDto> getPRByFilter(PRReadDto dto);
 
 	public PRDto updatePRSave(PRDto prDto);
+
+	List<PRDto> getPRDetails(PRReadDto dto);
+
+	public void sendMailtoPMforBA(PRDto prDto);
 	
 }

@@ -143,6 +143,7 @@ public class PRDaoImpl extends AbstractJpaDAO<PR, PRDto> implements PRDao {
 				.append(" LEFT JOIN FETCH A.createdBy G ")
 				.append(" LEFT JOIN FETCH C.approver H ")
 				.append(" LEFT JOIN FETCH A.releasedBy J ")
+				.append(" LEFT JOIN FETCH A.pmapprovedBy K ")
 				.append(" INNER JOIN FETCH PRLine I ON (I.pr.prId=A.prId) ");
 				String where =  getWhereClause(dto);
 		   		jpql.append(where);
@@ -191,4 +192,68 @@ public class PRDaoImpl extends AbstractJpaDAO<PR, PRDto> implements PRDao {
 		jpql.append(" WHERE A.prNumber=:prNo and A.isActive='Y' ");
 		return jpql.toString();
 	}
+	
+	@Override
+	public String getPRDetailsDao(PRReadDto dto) {
+		StringBuilder jpql = new StringBuilder(" SELECT DISTINCT(A) FROM PR A ")
+				.append(" INNER JOIN FETCH A.partner B ")
+				.append(" LEFT JOIN FETCH A.requestedBy C ")
+				.append(" LEFT JOIN FETCH A.tcApprover D ")
+				.append(" LEFT JOIN FETCH A.approvedBy E ")
+				.append(" LEFT JOIN FETCH A.createdBy G ")
+				.append(" LEFT JOIN FETCH C.approver H ")
+				.append(" LEFT JOIN FETCH A.releasedBy J ")
+				.append(" INNER JOIN FETCH PRLine I ON (I.pr.prId=A.prId) ");
+				String where =  getWhereClauseDao(dto);
+		   		jpql.append(where);
+		return jpql.toString();
+	}
+	private String getWhereClauseDao(PRReadDto dto){
+   		StringBuilder where = new StringBuilder();
+   		where.append(" WHERE A.isActive = 'Y' ");
+   		
+
+   		if(dto.getPrDateFrom()!=null && dto.getPrDateTo()!=null){
+//   			where.append("  AND A.date BETWEEN :fromDate AND :toDate ");
+   			where.append("  AND A.releasedDate BETWEEN :prDateFrom AND :prDateTo ");
+   		}
+   		if(dto.getPrDateFrom()!=null && dto.getPrDateTo()==null){
+//   			where.append(" AND A.date =:fromDate ");
+   			where.append(" AND A.releasedDate =:prDateFrom ");
+   		}
+   		if(dto.getPrDateFrom()==null && dto.getPrDateTo()!=null){
+//   			where.append(" AND A.date =:toDate ");
+   			where.append(" AND A.releasedDate =:prDateTo ");
+   		}
+
+//   		if(dto.getPlant()!=null){
+//   			where.append(" AND I.plant =:plant ");
+//   		}
+//   		
+   		if(null!=dto.getMultiplePlantList()){   			
+			where.append(" AND I.plant IN :multiplePlantList ");
+		}
+   		return where.toString();
+ 	}
+	
+	
+	@Override
+	public String getPRByPRID(){
+		StringBuilder jpql = new StringBuilder(" SELECT A FROM PR A ")
+		.append(" LEFT JOIN FETCH A.partner B ")
+		.append(" LEFT JOIN FETCH A.approvedBy E ")
+		.append(" LEFT JOIN FETCH E.userDetails I ")
+		.append(" LEFT JOIN FETCH A.buyer F ")
+		.append(" LEFT JOIN FETCH A.createdBy G ")
+		.append(" LEFT JOIN FETCH G.userDetails H ")
+		.append(" LEFT JOIN FETCH A.pmapprovedBy J ")
+		.append(" LEFT JOIN FETCH J.userDetails K ")
+		.append(" LEFT JOIN FETCH A.releasedBy L ")
+		.append(" LEFT JOIN FETCH L.userDetails M ")
+		.append(" LEFT JOIN FETCH A.updatedBy ub ")
+		.append(" LEFT JOIN FETCH ub.userDetails ud ");
+		jpql.append(" WHERE A.prId=:prId and A.isActive='Y' ");
+		return jpql.toString();
+	}
+	
 }

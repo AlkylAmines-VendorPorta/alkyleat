@@ -62,6 +62,12 @@ public interface AdvanceShipmentNoticeService extends CommonService<AdvanceShipm
 	List<AdvanceShipmentNoticeDto> getASNbyFilter(ASNReadDto dto);
 
 	AdvanceShipmentNoticeDto saveasnDirectFor103(AdvanceShipmentNoticeDto asn);
+
+	public List<AdvanceShipmentNoticeDto> getASNForProcessing();
+
+	public boolean updateNewASNClosedStatusforUtility(Long advanceShipmentNoticeId);
+
+//	public boolean updateNewASNGateOutStatusbefore105(Long advanceShipmentNoticeId);
 			
 
 //	public ResponseDto insertinheaderdto(AdvanceShipmentNoticeDto dto);

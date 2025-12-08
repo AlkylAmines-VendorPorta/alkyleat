@@ -134,7 +134,11 @@ public class AdvanceShipmentNotice extends ContextPO {
 	public String serviceLocation;
 	private User ssnApprovedBy;
 	private Date ssnApprovedDate;
-//	public String ssnApproverId;
+	public String ssnApproverId;
+	private String isProcessed;
+	private String goodsRecipient;
+	private String unLoadingPoint;
+	private String text;
 	
 	
 	
@@ -874,13 +878,53 @@ public class AdvanceShipmentNotice extends ContextPO {
 	
 	
 	
-//	@Column(name="ssn_approver_id")
-//	public String getSsnApproverId() {
-//		return ssnApproverId;
-//	}
-//	public void setSsnApproverId(String ssnApproverId) {
-//		this.ssnApproverId = ssnApproverId;
-//	}
+	@Column(name="ssn_approver_id")
+	public String getSsnApproverId() {
+		return ssnApproverId;
+	}
+	public void setSsnApproverId(String ssnApproverId) {
+		this.ssnApproverId = ssnApproverId;
+	}
+	
+	@Column(name="is_processed")
+	public String getIsProcessed() {
+		return isProcessed;
+	}
+	public void setIsProcessed(String isProcessed) {
+		this.isProcessed = isProcessed;
+	}
+	
+	@Column(name="goods_recipient")
+	public String getGoodsRecipient() {
+		return goodsRecipient;
+	}
+	public void setGoodsRecipient(String goodsRecipient) {
+		this.goodsRecipient = goodsRecipient;
+	}
+	
+	
+	@Column(name="unloadingpoint")
+	public String getUnLoadingPoint() {
+		return unLoadingPoint;
+	}
+	public void setUnLoadingPoint(String unLoadingPoint) {
+		this.unLoadingPoint = unLoadingPoint;
+	}
+	
+	
+	@Column(name="text")
+	public String getText() {
+		return text;
+	}
+	public void setText(String text) {
+		this.text = text;
+	}
+	
+	
+	
+	
+	
+	
 	
 
 }

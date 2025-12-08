@@ -984,12 +984,29 @@ public int submitBidder(BidderDto bidder){
 				jpql.append(" INNER JOIN FETCH A.itemBidList E ");
 				jpql.append(" INNER JOIN FETCH E.prLine F ");
 				jpql.append(" INNER JOIN FETCH F.pr G ");
-				jpql.append(" where C.enquiryId=:prId ");
+//				jpql.append(" where C.enquiryId=:prId ");
+				jpql.append(" where C.enquiryId=:prId and A.isActive='Y'");
 			
 				jpql.append( " ORDER BY A.bidderId ASC");
 				//jpql.append( " ORDER BY E.lineNumber ASC");
 				return jpql.toString();
 			}
+		 
+//		 public String getBidderBybidId(){
+//				StringBuilder jpql= new StringBuilder();
+//				jpql.append(" Select distinct(A) from Bidder A ");
+//				jpql.append(" INNER JOIN FETCH A.partner B ");
+//				/*jpql.append(" INNER JOIN FETCH A.pr C ");*/
+//				jpql.append(" INNER JOIN FETCH A.enquiry C ");
+//				/*jpql.append(" INNER JOIN FETCH B.createdBy D ");*/
+//				jpql.append(" INNER JOIN FETCH A.itemBidList E ");
+//				jpql.append(" INNER JOIN FETCH E.prLine F ");
+////				jpql.append(" where C.enquiryId=:prId ");
+//				jpql.append(" where A.bidderId=:prId ");
+//				jpql.append( " ORDER BY A.bidderId ASC");
+//				//jpql.append( " ORDER BY E.lineNumber ASC");
+//				return jpql.toString();
+//			}
 		 
 		 public String getBidderBybidId(){
 				StringBuilder jpql= new StringBuilder();
@@ -1001,7 +1018,7 @@ public int submitBidder(BidderDto bidder){
 				jpql.append(" INNER JOIN FETCH A.itemBidList E ");
 				jpql.append(" INNER JOIN FETCH E.prLine F ");
 //				jpql.append(" where C.enquiryId=:prId ");
-				jpql.append(" where A.bidderId=:prId ");
+				jpql.append(" where A.bidderId=:bidderId ");
 				jpql.append( " ORDER BY A.bidderId ASC");
 				//jpql.append( " ORDER BY E.lineNumber ASC");
 				return jpql.toString();
@@ -1095,7 +1112,18 @@ public int submitBidder(BidderDto bidder){
 		}
 		private String getWhereClause(BidderFilterDto dto){
 	   		StringBuilder where = new StringBuilder();
-	   		where.append(" WHERE C.isActive = 'Y' ");
+//	   		if(dto.getBiiderStatus()==null && dto.getBuyerCode()==null && dto.getEnqDateFrom()==null && dto.getEnqDateTo()==null && dto.getEnqStatus()==null && dto.getEnqEndDateFrom()==null && dto.getEnqEndDateTo()==null && dto.getVendorCode()==null && dto.getEnqNoFrom()==null && dto.getEnqDateTo()==null  ){
+//	   			where.append(" WHERE C.isActive = 'Y' and A.isActive = 'Y' and E.userId = :loggedInUserId and A.status!='"+AppBaseConstant.BIDDER_STATUS_APPROVED+"'");
+//	   		}else {
+//	   		    where.append(" WHERE C.isActive = 'Y' and A.isActive = 'Y'");
+//	   		}
+	//   		where.append(" WHERE C.isActive = 'Y' and A.isActive = 'Y' and E.userId = :loggedInUserId");
+	   		
+	   		if(dto.getBiiderStatus()==null && dto.getBuyerCode()==null && dto.getEnqDateFrom()==null && dto.getEnqDateTo()==null && dto.getEnqStatus()==null && dto.getEnqEndDateFrom()==null && dto.getEnqEndDateTo()==null && dto.getVendorCode()==null && dto.getEnqNoFrom()==null && dto.getEnqDateTo()==null  ){
+	   			where.append(" WHERE C.isActive = 'Y' and E.userId = :loggedInUserId and A.status!='"+AppBaseConstant.BIDDER_STATUS_APPROVED+"' and A.status!='"+AppBaseConstant.BIDDER_STATUS_BID_REGRETED+"'");
+	   		}else {
+	   		    where.append(" WHERE C.isActive = 'Y'");
+	   		}
 	   		if(dto.getEnqNoFrom()!=null && dto.getEnqNoTo()!=null){
 	   			where.append(" AND C.enquiryId BETWEEN :enqNoFrom AND :enqNoTo ");
 	   		}
@@ -1152,6 +1180,7 @@ public int submitBidder(BidderDto bidder){
 				jpql.append(" INNER JOIN FETCH A.enquiry C ");
 				jpql.append(" INNER JOIN FETCH A.partner D ");
 				jpql.append(" INNER JOIN FETCH C.createdBy E ");
+				jpql.append(" LEFT JOIN FETCH E.userDetails F ");
 				
 				jpql.append(" where A.bidderId=:bidderId ");
 				return jpql.toString();
@@ -1219,6 +1248,21 @@ public int submitBidder(BidderDto bidder){
 //					// return finalNo;
 //
 //				}
+//			}
+		 
+		 
+//		 public String getBidEnqDetails(){
+//				
+//				StringBuilder jpql= new StringBuilder();
+//				jpql.append(" Select A from Bidder A ");
+//				jpql.append(" LEFT JOIN FETCH A.enquiry B ");
+//				jpql.append(" LEFT JOIN FETCH A.itemBidList C ");
+//				jpql.append(" LEFT JOIN FETCH C.prLine D ");
+//				jpql.append(" LEFT JOIN FETCH D.pr E ");
+//				jpql.append(" LEFT JOIN FETCH A.partner F ");	
+//				jpql.append(" LEFT JOIN FETCH B.createdBy G ");
+////				jpql.append(" where B.enqNo=:enqNo ");
+//				return jpql.toString();
 //			}
 
 }

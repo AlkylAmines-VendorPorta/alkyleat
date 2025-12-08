@@ -22,4 +22,10 @@ public interface AdvanceShipmentNoticeDao extends CommonDao<AdvanceShipmentNotic
 
 	public String getASNListBYStatus(ASNReadDto dto);
 
+	String getASNListForProcessing();
+
+	public boolean updateASNClosedStatusforUtility(Long asnId);
+
+	//boolean updateASNGateOutStatusbefore105(Long asnId);
+
 }

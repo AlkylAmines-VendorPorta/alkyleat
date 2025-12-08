@@ -30,5 +30,7 @@ public interface AnnexureService extends CommonService<Annexure, AnnexureDto>{
 
 	void updateQCFAnnexureDataToSAP(Long annexureId);
 
+	public void SendMailtoPMforAnnexureApproval(AnnexureDto annexureDto);
+
 
 }

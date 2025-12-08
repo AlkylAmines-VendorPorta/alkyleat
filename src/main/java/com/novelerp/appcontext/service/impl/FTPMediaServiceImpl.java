@@ -2,6 +2,7 @@ package com.novelerp.appcontext.service.impl;
 
 import java.io.BufferedInputStream;
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -308,65 +309,161 @@ public class FTPMediaServiceImpl  extends AbstractMediaServiceImpl implements Me
 		return path;
 	}
     
+//	@Override
+//	public void downloadFile(AttachmentDto dto,HttpServletRequest request,HttpServletResponse response) {
+//		 
+//		  BPartnerDto partner =contextService.getPartner();
+//		  OutputStream os = null;
+//		  BufferedInputStream bis=null;
+//		    FTPClient ftpClient = getFTPConnection();
+//			if(null != ftpClient){
+//		try {
+//			String physicalName = dto.getName() != null?dto.getName():dto.getFileName();			
+//			FTPFile file = ftpClient.mlistFile(dto.getPath()+physicalName);
+//			bis = new BufferedInputStream(ftpClient.retrieveFileStream(dto.getPath()+physicalName));
+//			     String mimeType = context.getMimeType(dto.getPath());
+//				  
+//	              if (mimeType == null) {
+//	                  mimeType = "application/octet-stream";
+//	              }
+//	
+//	              response.setContentType(mimeType);
+//	              response.addHeader("Content-Disposition", "attachment; filename=\"" + dto.getFileName()+"\"");
+//	              response.setContentLength((int) file.getSize());
+//	
+//	               os = response.getOutputStream();
+//	            
+//	               if(!"Y".equals(dto.getIsDocEncrypted()))
+//	               {
+//		              byte[] buffer = new byte[4096];
+//		              int b = -1;
+//		
+//		              while ((b = bis.read(buffer)) != -1) {
+//		                  os.write(buffer, 0, b);
+//		              }
+//	               }else{
+//	              
+//		              byte[] buffer=new byte[(int) file.getSize()];
+//		              bis.read(buffer);
+//		              buffer=MD5Security.decryptDoc(buffer, SEC_KEY, IV_PREFIX+partner.getPanNumber());
+//		              os.write(buffer);
+//	               }
+//		}catch(Exception e) {
+//			log.error(e.toString());
+//		}finally {
+//			try{
+//				bis.close();
+//			}catch (Exception e) {
+//				log.error("Exception while closing stream", e);
+//			}
+//			try {
+//				os.close();
+//			} catch (IOException e) {
+//				// TODO Auto-generated catch block
+//				e.printStackTrace();
+//			}
+//            closeFTPConnection(ftpClient);
+//		}
+//	   }else{
+//		   log.error("sftp connection map is empty...");
+//	   }
+//	}
+	
+	
+	
 	@Override
-	public void downloadFile(AttachmentDto dto,HttpServletRequest request,HttpServletResponse response) {
-		 
-		  BPartnerDto partner =contextService.getPartner();
-		  OutputStream os = null;
-		  BufferedInputStream bis=null;
-		    FTPClient ftpClient = getFTPConnection();
-			if(null != ftpClient){
-		try {
-			String physicalName = dto.getName() != null?dto.getName():dto.getFileName();			
-			FTPFile file = ftpClient.mlistFile(dto.getPath()+physicalName);
-			bis = new BufferedInputStream(ftpClient.retrieveFileStream(dto.getPath()+physicalName));
-			     String mimeType = context.getMimeType(dto.getPath());
-				  
-	              if (mimeType == null) {
-	                  mimeType = "application/octet-stream";
-	              }
-	
-	              response.setContentType(mimeType);
-	              response.addHeader("Content-Disposition", "attachment; filename=\"" + dto.getFileName()+"\"");
-	              response.setContentLength((int) file.getSize());
-	
-	               os = response.getOutputStream();
-	            
-	               if(!"Y".equals(dto.getIsDocEncrypted()))
-	               {
-		              byte[] buffer = new byte[4096];
-		              int b = -1;
-		
-		              while ((b = bis.read(buffer)) != -1) {
-		                  os.write(buffer, 0, b);
-		              }
-	               }else{
-	              
-		              byte[] buffer=new byte[(int) file.getSize()];
-		              bis.read(buffer);
-		              buffer=MD5Security.decryptDoc(buffer, SEC_KEY, IV_PREFIX+partner.getPanNumber());
-		              os.write(buffer);
-	               }
-		}catch(Exception e) {
-			log.error(e.toString());
-		}finally {
-			try{
-				bis.close();
-			}catch (Exception e) {
-				log.error("Exception while closing stream", e);
-			}
-			try {
-				os.close();
-			} catch (IOException e) {
-				// TODO Auto-generated catch block
-				e.printStackTrace();
-			}
-            closeFTPConnection(ftpClient);
-		}
-	   }else{
-		   log.error("sftp connection map is empty...");
-	   }
+	public void downloadFile(AttachmentDto dto,
+	                         HttpServletRequest request,
+	                         HttpServletResponse response) {
+
+	    FTPClient ftpClient = getFTPConnection();
+	    if (ftpClient == null) {
+	        log.error("FTP connection failed");
+	        return;
+	    }
+
+	    boolean isPreview = "true".equalsIgnoreCase(request.getParameter("preview"));
+
+	    try {
+	        String physicalName = dto.getName() != null ? dto.getName() : dto.getFileName();
+	        String remotePath = dto.getPath() + physicalName;
+
+	        FTPFile file = ftpClient.mlistFile(remotePath);
+	        if (file == null) {
+	            log.error("File not found on FTP: " + remotePath);
+	            response.setStatus(HttpServletResponse.SC_NOT_FOUND);
+	            return;
+	        }
+
+	        long fileSize = file.getSize();
+
+	        // MIME TYPE
+	        String mimeType = request.getServletContext().getMimeType(dto.getFileName());
+	        if (mimeType == null) mimeType = "application/octet-stream";
+
+	        // HEADER SETUP
+	        response.setContentType(mimeType);
+	        if (isPreview) {
+	            response.setHeader("Content-Disposition",
+	                    "inline; filename=\"" + dto.getFileName() + "\"");
+	        } else {
+	            response.setHeader("Content-Disposition",
+	                    "attachment; filename=\"" + dto.getFileName() + "\"");
+	        }
+	        response.setContentLengthLong(fileSize);
+
+	        try (
+	            InputStream ftpStream = ftpClient.retrieveFileStream(remotePath);
+	            BufferedInputStream bis = new BufferedInputStream(ftpStream);
+	            OutputStream os = response.getOutputStream();
+	        ) {
+
+	            if (!"Y".equals(dto.getIsDocEncrypted())) {
+
+	                // ---- NORMAL FILE STREAM ----
+	                byte[] buffer = new byte[4096];
+	                int bytesRead;
+
+	                while ((bytesRead = bis.read(buffer)) != -1) {
+	                    os.write(buffer, 0, bytesRead);
+	                }
+
+	            } else {
+
+	                // ---- ENCRYPTED FILE STREAM ----
+	                BPartnerDto partner = contextService.getPartner();
+
+	                ByteArrayOutputStream baos = new ByteArrayOutputStream();
+	                byte[] buf = new byte[4096];
+	                int len;
+
+	                while ((len = bis.read(buf)) != -1) {
+	                    baos.write(buf, 0, len);
+	                }
+
+	                byte[] encryptedBytes = baos.toByteArray();
+
+	                byte[] decryptedBytes = MD5Security.decryptDoc(
+	                        encryptedBytes,
+	                        SEC_KEY,
+	                        IV_PREFIX + partner.getPanNumber()
+	                );
+
+	                os.write(decryptedBytes);
+	            }
+
+	            os.flush();
+	        }
+
+	        ftpClient.completePendingCommand();
+
+	    } catch (Exception e) {
+	        log.error("Error while downloading file: ", e);
+	    } finally {
+	        closeFTPConnection(ftpClient);
+	    }
 	}
+
 	
 	@Override
 	public byte[] getBISFromAttachment(AttachmentDto dto) {

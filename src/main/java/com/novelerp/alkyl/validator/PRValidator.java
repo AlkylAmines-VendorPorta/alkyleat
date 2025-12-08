@@ -132,9 +132,9 @@ public void validateprPlant(PRLineFilterDto prLineDto,Errors errors){
 		validationUtil.reject(errors, "Empty Plant", "Please Select Plant");
 	}
 	
-	if(null!=prLineDto.getMultiplePurchaseGroup() && (null==prLineDto.getMultiplePurchaseGroup() && prLineDto.getPrNoFrom()==null)){
-		validationUtil.reject(errors, "Empty Plant", "Please Select One of above field");
-	}
+//	if(null!=prLineDto.getMultiplePurchaseGroup() && (null==prLineDto.getMultiplePurchaseGroup() && prLineDto.getPrNoFrom()==null)){
+//		validationUtil.reject(errors, "Empty Plant", "Please Select One of above field");
+//	}
 	
 //	if(prLineDto.getPlant()==null || prLineDto.getPlant().equals("")){
 //		validationUtil.reject(errors, "Empty Plant", "Please Select Plant");

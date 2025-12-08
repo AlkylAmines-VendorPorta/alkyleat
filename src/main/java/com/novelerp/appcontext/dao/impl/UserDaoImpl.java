@@ -330,6 +330,16 @@ public class UserDaoImpl extends AbstractJpaDAO<User, UserDto> implements UserDa
 
 		return jpql.toString();
 	}
+	
+	public String getbuyerDetails() {
+		StringBuilder jpql = new StringBuilder();
+		jpql.append(" Select u from User u ")
+		.append(" LEFT JOIN FETCH u.userDetails ud ")
+		.append(" LEFT JOIN FETCH u.partner ptr ")
+		.append(" WHERE u.userId = :UserID").append(" AND u.isActive = 'Y'");
+
+		return jpql.toString();
+	}
 
 	@Override
 	public int deleteUser(Date toDate) {
@@ -520,7 +530,8 @@ public class UserDaoImpl extends AbstractJpaDAO<User, UserDto> implements UserDa
 	public String getUserBYUserNameBuyer() {
 		StringBuilder query = new StringBuilder("select c from User c ");
 //		query.append(" where c.name=:username ");
-		query.append(" where UPPER(c.name)=:username ");
+//		query.append(" where UPPER(c.name)=:username ");
+		query.append(" where c.purchaseGroup=:purchaseGroup ");
 		return query.toString();
 	}
 	
@@ -637,6 +648,15 @@ public class UserDaoImpl extends AbstractJpaDAO<User, UserDto> implements UserDa
 		return jpql.toString();
 	}
 	
+	public String getUserDetailsbyUserName(){		
+		StringBuilder jpql = new StringBuilder()
+			.append(" select A from User A ")
+			.append(" LEFT JOIN FETCH A.partner p ")
+			.append(" LEFT JOIN FETCH A.userDetails ud")
+			.append("  where A.userName =:username ");
+		return jpql.toString();
+	}
+	
 	   public List<Object> getVendorListByName(String name){
 			StringBuilder query = new StringBuilder()
 					//.append("select Distinct(b.name) as vendorname, b.vendor_sap_code as vendorcode, u.email as useremail, d.name as districtname, r.name as regionname, b.m_bpartner_id as bPartnerId, u.ad_user_id as userId from ad_user as u left join m_bpartner as b on u.m_bpartner_id = b.m_bpartner_id left join c_location as l on b.m_bpartner_id=l.m_bpartner_id left join c_district as d on l.c_district_id = d.c_district_id left join c_region as r on l.c_region_id = r.c_region_id ")
@@ -687,10 +707,10 @@ public class UserDaoImpl extends AbstractJpaDAO<User, UserDto> implements UserDa
 			return jpql.toString();
 		}
 	   
-	   public String getInternalUserById() {
-			StringBuilder jpql = new StringBuilder(" select u from  User u ")					
-					.append("WHERE u.userId=1");
-			return jpql.toString();
-		}
+//	   public String getInternalUserById() {
+//			StringBuilder jpql = new StringBuilder(" select u from  User u ")					
+//					.append("WHERE u.userId=1");
+//			return jpql.toString();
+//		}
 	
 }

@@ -295,6 +295,17 @@ public class AdvanceShipmentNoticeDaoImpl extends AbstractJpaDAO<AdvanceShipment
 	}
 	
 	
+//	public String getApprovalPendingServiceSheet() {
+//		StringBuilder jpql = new StringBuilder(" SELECT Distinct(A) FROM AdvanceShipmentNotice A ")
+//				.append(" INNER JOIN FETCH A.po B ")
+//				.append(" INNER JOIN FETCH A.partner C ")
+//				.append(" INNER JOIN FETCH AdvanceShipmentNoticeLine D on (D.advanceshipmentnotice.advanceShipmentNoticeId=A.advanceShipmentNoticeId ) ")
+//
+//		//		.append(" WHERE A.isActive = 'Y' and (A.created BETWEEN :fromDate AND :toDate) and A.status = '"+AppBaseConstant.SERVICE_SHEET_STATUS_IN_PROGRESS+"' and A.serviceSheetNo is not null ORDER BY A.serviceSheetNo DESC ");
+//				.append(" WHERE A.isActive = 'Y' and A.status = '"+AppBaseConstant.SERVICE_SHEET_STATUS_IN_PROGRESS+"' and D.parentASNLine is not null and D.deliveryQuantity>0 and A.serviceSheetNo is not null ORDER BY A.serviceSheetNo DESC ");
+//		return jpql.toString();
+//	}
+	
 	public String getApprovalPendingServiceSheet() {
 		StringBuilder jpql = new StringBuilder(" SELECT Distinct(A) FROM AdvanceShipmentNotice A ")
 				.append(" INNER JOIN FETCH A.po B ")
@@ -302,7 +313,7 @@ public class AdvanceShipmentNoticeDaoImpl extends AbstractJpaDAO<AdvanceShipment
 				.append(" INNER JOIN FETCH AdvanceShipmentNoticeLine D on (D.advanceshipmentnotice.advanceShipmentNoticeId=A.advanceShipmentNoticeId ) ")
 
 		//		.append(" WHERE A.isActive = 'Y' and (A.created BETWEEN :fromDate AND :toDate) and A.status = '"+AppBaseConstant.SERVICE_SHEET_STATUS_IN_PROGRESS+"' and A.serviceSheetNo is not null ORDER BY A.serviceSheetNo DESC ");
-				.append(" WHERE A.isActive = 'Y' and A.status = '"+AppBaseConstant.SERVICE_SHEET_STATUS_IN_PROGRESS+"' and D.parentASNLine is not null and D.deliveryQuantity>0 and A.serviceSheetNo is not null ORDER BY A.serviceSheetNo DESC ");
+				.append(" WHERE A.isActive = 'Y' and A.status = '"+AppBaseConstant.SERVICE_SHEET_STATUS_IN_PROGRESS+"' and D.parentASNLine is not null and A.ssnApproverId=:userName and D.deliveryQuantity>0 and A.serviceSheetNo is not null ORDER BY A.serviceSheetNo DESC ");
 		return jpql.toString();
 	}
 	
@@ -317,7 +328,7 @@ public class AdvanceShipmentNoticeDaoImpl extends AbstractJpaDAO<AdvanceShipment
 	public String getASNByASNId() {
 		StringBuilder jpql = new StringBuilder(" SELECT A FROM AdvanceShipmentNotice A ")
 				.append(" INNER JOIN FETCH A.po B ").append(" INNER JOIN FETCH A.partner C ")
-				.append(" LEFT JOIN FETCH A.invoice D").append(" INNER JOIN FETCH A.createdBy E")
+				.append(" LEFT JOIN FETCH A.invoice D").append(" INNER JOIN FETCH A.createdBy E").append(" LEFT JOIN FETCH E.userDetails F ")
 				.append(" WHERE A.isActive = 'Y' and A.advanceShipmentNoticeId = :asnId ");
 		return jpql.toString();
 	}
@@ -392,8 +403,9 @@ public class AdvanceShipmentNoticeDaoImpl extends AbstractJpaDAO<AdvanceShipment
 					.append(" set A.isGrn='Y',A.grnDate=:goutdate, A.status = '"
 							+ AppBaseConstant.ASN_STATUS_CLOSED + "'")
 					/*.append(" where A.advanceShipmentNoticeId=:asnid ")*/
-					.append(" where A.advanceShipmentNoticeId=:asnid and A.status='" + AppBaseConstant.ASN_STATUS_GATE_OUT
-							+ "'");
+//					.append(" where A.advanceShipmentNoticeId=:asnid and A.status='" + AppBaseConstant.ASN_STATUS_GATE_OUT
+//							+ "'");
+					.append(" where A.advanceShipmentNoticeId=:asnid and A.isGateOut='Y' ");
 			Query query = getEntityManager().createQuery(sb.toString());
 			query.setParameter("asnid", asnId);
 			query.setParameter("goutdate", gateOutDate);
@@ -404,6 +416,53 @@ public class AdvanceShipmentNoticeDaoImpl extends AbstractJpaDAO<AdvanceShipment
 		}
 		return true;
 	}
+	
+	
+	@Override
+	public boolean updateASNClosedStatusforUtility(Long asnId) {
+		try {
+			Date gateOutDate = new Date();
+			StringBuilder sb = new StringBuilder();
+			sb.append(" UPDATE AdvanceShipmentNotice A ")
+					.append(" set A.isGrn='Y',A.grnDate=:goutdate, A.status = '"
+							+ AppBaseConstant.ASN_STATUS_CLOSED + "'")
+					/*.append(" where A.advanceShipmentNoticeId=:asnid ")*/
+//					.append(" where A.advanceShipmentNoticeId=:asnid and A.status='" + AppBaseConstant.ASN_STATUS_GATE_OUT
+//							+ "'");
+					.append(" where A.advanceShipmentNoticeId=:asnid");
+			Query query = getEntityManager().createQuery(sb.toString());
+			query.setParameter("asnid", asnId);
+			query.setParameter("goutdate", gateOutDate);
+			int result = query.executeUpdate();
+			return result>0;
+		} catch (Exception e) {
+			System.out.println(e.getMessage());
+		}
+		return true;
+	}
+	
+//	@Override
+//	public boolean updateASNGateOutStatusbefore105(Long asnId) {
+//		try {
+//			Date gateOutDate = new Date();
+//			StringBuilder sb = new StringBuilder();
+//			sb.append(" UPDATE AdvanceShipmentNotice A ")
+//					.append(" set A.isGrn='Y',A.grnDate=:goutdate, A.status = '"
+//							+ AppBaseConstant.ASN_STATUS_CLOSED + "'")
+//					/*.append(" where A.advanceShipmentNoticeId=:asnid ")*/
+//					.append(" where A.advanceShipmentNoticeId=:asnid and A.status='" + AppBaseConstant.ASN_STATUS_103_Posted
+//							+ "'");
+//				//	.append(" where A.advanceShipmentNoticeId=:asnid and A.isGateOut='Y' ");
+//			Query query = getEntityManager().createQuery(sb.toString());
+//			query.setParameter("asnid", asnId);
+//			query.setParameter("goutdate", gateOutDate);
+//			int result = query.executeUpdate();
+//			return result>0;
+//		} catch (Exception e) {
+//			System.out.println(e.getMessage());
+//		}
+//		return true;
+//	}
 
 	@Override
 	public String getServiceSheetNumber() {
@@ -518,10 +577,24 @@ public class AdvanceShipmentNoticeDaoImpl extends AbstractJpaDAO<AdvanceShipment
 		StringBuilder jpql = new StringBuilder(" SELECT A FROM AdvanceShipmentNotice A ")
 				.append(" INNER JOIN FETCH A.po B ").append(" INNER JOIN FETCH A.partner C ")
 				.append(" INNER JOIN FETCH A.createdBy E")
+				.append(" LEFT JOIN FETCH E.userDetails G ")
 				.append(" LEFT JOIN FETCH A.ssnApprovedBy F")
+				.append(" LEFT JOIN FETCH F.userDetails H ")
+				.append(" LEFT JOIN FETCH A.invoice D")
 				.append(" WHERE A.isActive = 'Y' and A.advanceShipmentNoticeId = :asnId ");
 		return jpql.toString();
 	}
+	
+	@Override
+	public String getASNListForProcessing() {
+		StringBuilder jpql = new StringBuilder(" SELECT A FROM AdvanceShipmentNotice A ")
+				.append(" INNER JOIN FETCH A.invoice B ")
+				.append(" INNER JOIN FETCH A.po C")
+				.append(" WHERE A.isActive = 'Y' and A.isProcessed = 'N' ");
+		return jpql.toString();
+	}
+
+
 	
 
 }

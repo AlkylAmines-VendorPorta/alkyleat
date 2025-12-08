@@ -1,6 +1,8 @@
 package com.novelerp.alkyl.controller;
 
 import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
@@ -50,7 +52,9 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.HandlerMapping;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -59,6 +63,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.novelerp.alkyl.component.ASNComponent;
 import com.novelerp.alkyl.component.ASNLineComponent;
 import com.novelerp.alkyl.component.GRNComponent;
+import com.novelerp.alkyl.dao.AdvanceShipmentNoticeDao;
 import com.novelerp.alkyl.dto.ASNLineCostCenterDto;
 import com.novelerp.alkyl.dto.ASNReadDto;
 import com.novelerp.alkyl.dto.AdvanceShipmentNoticeDto;
@@ -75,6 +80,7 @@ import com.novelerp.alkyl.service.PurchaseOrderService;
 import com.novelerp.alkyl.validator.ASNValidator;
 import com.novelerp.alkyl.validator.GRNValidator;
 import com.novelerp.alkyl.validator.QCValidator;
+import com.novelerp.appbase.master.dto.AttachmentDto;
 import com.novelerp.appbase.master.dto.ReferenceListDto;
 import com.novelerp.appbase.master.service.ReferenceListService;
 import com.novelerp.appbase.util.AppBaseConstant;
@@ -135,6 +141,9 @@ public class ASNController {
 
 	@Autowired
 	private ZMMServiceSheet_Client zmmServiceSheetClient;
+	
+	@Autowired
+	private AdvanceShipmentNoticeDao advanceShipmentNoticeDao;
 
 	// @Autowired
 	// private SystemConfiguratorService sysConfigService;
@@ -221,6 +230,8 @@ public class ASNController {
 //				param.add(AppBaseConstant.ASN_STATUS_UNLOAD);
 				param.add(AppBaseConstant.ASN_STATUS_REPORTED);
 				param.add(AppBaseConstant.ASN_STATUS_103_Posted);
+				param.add(AppBaseConstant.ASN_STATUS_GATE_OUT_103_PENDING);
+				param.add(AppBaseConstant.ASN_STATUS_GATE_OUT_105_PENDING);
 			} else if (role.equals(AppBaseConstant.ROLE_SAFETY_ADMIN)) {
 				param.add(AppBaseConstant.ASN_STATUS_REPORTED);
 				param.add(AppBaseConstant.ASN_STATUS_SAFETY_CHECK_FAILED);
@@ -234,6 +245,8 @@ public class ASNController {
 				param.add(AppBaseConstant.ASN_STATUS_GATE_OUT);
 				param.add(AppBaseConstant.ASN_STATUS_QC_PASSED);
 				param.add(AppBaseConstant.ASN_STATUS_GATE_IN);
+				param.add(AppBaseConstant.ASN_STATUS_GATE_OUT_103_PENDING);
+				param.add(AppBaseConstant.ASN_STATUS_GATE_OUT_105_PENDING);
 //				param.add(AppBaseConstant.ASN_STATUS_UNLOAD);
 				param.add(AppBaseConstant.ASN_STATUS_103_Posted);
 				param.add(AppBaseConstant.ASN_STATUS_101);
@@ -538,7 +551,8 @@ public class ASNController {
 				resp.addObject("status", AppBaseConstant.SERVICE_SHEET_STATUS_IN_PROGRESS);
 				resp.addObject("asn", asn);
 				try {
-					asnComponent.sendMainOnSubmitServiceSheet(asn);
+//					asnComponent.sendMainOnSubmitServiceSheet(asn);
+					asnComponent.sendMailOnSubmitServiceSheet(asn);
 				} catch (Exception e) {
 					e.printStackTrace();
 				}
@@ -592,6 +606,7 @@ public class ASNController {
 		CustomResponseDto resp = null;
 		String role = contextService.getDefaultRole().getValue();
 		String userName = contextService.getUser().getUserName();
+		Map<String, Object> param = AbstractContextServiceImpl.getParamMap("userName", userName);
 		Map<String, String> serviceSheetStatusList = refListService
 				.getReferenceListMap(CoreReferenceConstants.SERVICE_SHEET_STATUS);
 		// List<AdvanceShipmentNoticeDto> dto=null;
@@ -622,7 +637,8 @@ public class ASNController {
 //
 //		 List<AdvanceShipmentNoticeDto> dto = asnService.findDtos("getApprovalPendingServiceSheet", params);
 		 
-		List<AdvanceShipmentNoticeDto> dto = asnService.findDtos("getApprovalPendingServiceSheet", null);
+	//	List<AdvanceShipmentNoticeDto> dto = asnService.findDtos("getApprovalPendingServiceSheet", null);
+		List<AdvanceShipmentNoticeDto> dto = asnService.findDtos("getApprovalPendingServiceSheet", param);
 
 		resp = new CustomResponseDto("ApprovalPendingServiceSheetLIst", dto);
 		resp.addObject("role", role);
@@ -1066,9 +1082,7 @@ public class ASNController {
 			boolean unloadStatus = false;
 			try {
 				Map<String, Object> param = AbstractContextServiceImpl.getParamMap("postingDate", asn.getPostingDate());
-				User grnPostedby = new User();
-				grnPostedby.setUserId(contextService.getUser().getUserId());
-				param.put("grnPostedby", grnPostedby);
+				
 				int result = asnService.updateByJpql(param, AbstractContextServiceImpl
 						.getParamMap("advanceShipmentNoticeId", asn.getAdvanceShipmentNoticeId()));
 				if (result > 0) {
@@ -1122,9 +1136,8 @@ public class ASNController {
 						// ="https://172.18.2.33:44300/sap/bc/yweb03_ws_31?sap-client=110&po="+pono+"&asn="+asnno+"&asnid="+asnId+"&mvttyp=105"+"&coa="+coa;
 						// String url
 						// ="https://172.18.2.28:44300/sap/bc/yweb03_ws_31?sap-client=100&po="+pono+"&asn="+asnno+"&asnid="+asnId+"&mvttyp=105"+"&coa="+coa+"&batch="+batchNo;
-						String url = "https://172.18.2.36:44300/sap/bc/yweb03_ws_31?sap-client=100&po=" + pono + "&asn="+ asnno + "&asnid=" + asnId + "&mvttyp=105" + "&coa=" + coa + "&batch=" + batchNo;
-						// String url
-						// ="https://172.18.2.29:44300/sap/bc/yweb03_ws_31?sap-client=100&po="+pono+"&asn="+asnno+"&asnid="+asnId+"&mvttyp=105"+"&coa="+coa+"&batch="+batchNo;
+						//String url = "https://172.18.2.36:44300/sap/bc/yweb03_ws_31?sap-client=100&po=" + pono + "&asn="+ asnno + "&asnid=" + asnId + "&mvttyp=105" + "&coa=" + coa + "&batch=" + batchNo;
+						String url = "https://172.18.2.29:44300/sap/bc/yweb03_ws_31?sap-client=100&po=" + pono + "&asn="+ asnno + "&asnid=" + asnId + "&mvttyp=105" + "&coa=" + coa + "&batch=" + batchNo;
 						System.out.println(url);
 						// ResponseDto resp1 = new ResponseDto();
 						URLConnection request = null;
@@ -1150,12 +1163,6 @@ public class ASNController {
 							String flag = obj.getString("Stts_flg");
 
 							if (flag.equals("false")) {
-								// Map<String, Object> propertyValueMap =
-								// AbstractContextServiceImpl.getParamMap("status",
-								// AppBaseConstant.ASN_STATUS_103_Posted);
-								// result =
-								// asnService.updateByJpql(propertyValueMap,AbstractContextServiceImpl.getParamMap("advanceShipmentNoticeId",asn.getAdvanceShipmentNoticeId()));
-
 								String error = obj.getString("ERROR");
 								return new CustomResponseDto(false, error);
 
@@ -1163,18 +1170,43 @@ public class ASNController {
 								String doctype = obj.getString("MAT_DOC");
 								String year = obj.getString("DOC_YEAR");
 
+								
+								AdvanceShipmentNoticeDto asnDetails = asnService.findDto("getASNByASNId",
+										AbstractContextServiceImpl.getParamMap("asnId",asnId));
+								
 								Map<String, Object> propertyValueMap = new HashMap<>();
-								// propertyValueMap = AbstractContextServiceImpl.getParamMap("status",
-								// AppBaseConstant.ASN_STATUS_105);
+								
+								
+								User grnPostedby = new User();
+								grnPostedby.setUserId(contextService.getUser().getUserId());
+								propertyValueMap.put("grnPostedby", grnPostedby);
+								
 								propertyValueMap.put("grnId", doctype);
 								propertyValueMap.put("grnYear", year);
-								propertyValueMap.put("status", AppBaseConstant.ASN_STATUS_105);
+								//propertyValueMap.put("status", AppBaseConstant.ASN_STATUS_105);
 								propertyValueMap.put("isGrn", "Y");
 								propertyValueMap.put("grnDate", new Date());
-
+								propertyValueMap.put("isProcessed", "N");
+								if(asnDetails.getIsGateOut().equals("Y")) {
+								    asnService.updateNewASNGateOutStatus(asnDetails.getAdvanceShipmentNoticeId());
+								    resp.addObject("status", AppBaseConstant.ASN_STATUS_CLOSED);
+								}
+								else if(!asnDetails.getIsGateOut().equals("Y") && asnDetails.getStatus().equals(AppBaseConstant.ASN_STATUS_103_Posted) && !asnDetails.getPo().getPoTypeMsg().equals("Directly Post 103 in portal.")) {
+								    asnService.updateNewASNGateOutStatus(asnDetails.getAdvanceShipmentNoticeId());
+								    resp.addObject("status", AppBaseConstant.ASN_STATUS_GATE_OUT_105_PENDING);
+								}
+								else if(!asnDetails.getIsGateOut().equals("Y") && asnDetails.getStatus().equals(AppBaseConstant.ASN_STATUS_103_Posted) && asnDetails.getPo().getPoTypeMsg().equals("Directly Post 103 in portal.")) {
+								    asnService.updateNewASNClosedStatusforUtility(asnDetails.getAdvanceShipmentNoticeId());
+								    resp.addObject("status", AppBaseConstant.ASN_STATUS_105);
+								}
+								else {
+									propertyValueMap.put("status", AppBaseConstant.ASN_STATUS_105);
+									resp.addObject("status", AppBaseConstant.ASN_STATUS_105);
+								}
+							
 								result = asnService.updateByJpql(propertyValueMap, AbstractContextServiceImpl
 										.getParamMap("advanceShipmentNoticeId", asn.getAdvanceShipmentNoticeId()));
-								resp.addObject("status", AppBaseConstant.ASN_STATUS_105);
+								
 								return new CustomResponseDto(true,
 										"GRN Posted Successful" + '\n' + " Material Docno is :" + doctype);
 
@@ -1209,10 +1241,6 @@ public class ASNController {
 				// return new CustomResponseDto(false, "GRN 103 is not processed yet in SAP");
 			}
 			if (unloadStatus) {
-				// resp = new CustomResponseDto(true, "GRN Posted Successful");
-				// resp.addObject("status", AppBaseConstant.ASN_STATUS_105);
-
-				// resp.addObject("status", AppBaseConstant.ASN_STATUS_105_Posted);
 				return resp;
 			} else {
 				return new CustomResponseDto(false, "Error While Posting GRN ");
@@ -1415,60 +1443,16 @@ public class ASNController {
 		Map<String, String> plantList = refListService.getReferenceListMap(CoreReferenceConstants.GATE_IN_PLANT);
 		Object value = plantList.get(lineDtos.get(0).getPoLine().getPlant());
 		
-		
-		
-		 Date poDate=lineDtos.get(0).getAdvanceshipmentnotice().getPo().getDate();
-		
-		 DateFormat formatter = new SimpleDateFormat("dd/MM/yyyy");
-		 DateFormat formatter1 = new SimpleDateFormat("yyyy-MM-dd");
+		Errors errors = new Errors();
+		CustomResponseDto dto=new CustomResponseDto();
+		validator.validate103Details(lineDtos.get(0).getAdvanceshipmentnotice(),gDate, errors);
+		if (errors.getErrorCount() > 0) {
+			dto.setSuccess(false);
+			dto.setMessage(errors.getErrorString());
+			return dto;
 
-		 Date newpoDate = formatter.parse(formatter.format(poDate));
-	 
-		 Date postingDate=formatter1.parse(gDate);  
-		 
-		 Date yesterdayDate=DateUtils.addDays(new Date(), -1);
-		 
-		 Date newyesterdayDate = formatter.parse(formatter.format(yesterdayDate));
-		 
-		 String lastdateoflastMonth= LocalDate.now().withDayOfMonth(1).minusDays(1).toString();
-		 Date lastDate=formatter1.parse(lastdateoflastMonth);
-		 String firstdateofcurrMonth=LocalDate.now().withDayOfMonth( 1 ).toString();
-		 Date firstDate=formatter1.parse(firstdateofcurrMonth);
-		 String seconddateofcurrMonth=LocalDate.now().withDayOfMonth( 2 ).toString();
-		 Date secondDate=formatter1.parse(seconddateofcurrMonth);
-		 String thirddateofcurrMonth=LocalDate.now().withDayOfMonth( 3 ).toString();
-		 Date thirdDate=formatter1.parse(thirddateofcurrMonth);
-		 Date today=new Date();
-		 Date todayDate=formatter.parse(formatter.format(today));
-//		 String fourthdateofcurrMonth=LocalDate.now().withDayOfMonth( 4 ).toString();
-//		 Date fourthDate=formatter1.parse(fourthdateofcurrMonth);
-//		 String fifthdateofcurrMonth=LocalDate.now().withDayOfMonth( 5 ).toString();
-//		 Date fifthDate=formatter1.parse(fifthdateofcurrMonth);
-//		 if(postingDate.before(newyesterdayDate)) {
-//			 return new CustomResponseDto(false, "GRN is not allowed for more than yesterday date");
-//		 }
-		 
-		 if(todayDate.equals(secondDate) || todayDate.equals(firstDate) || todayDate.equals(thirdDate)) {
-		 if(postingDate.before(newyesterdayDate) && (!postingDate.equals(lastDate) && !postingDate.equals(firstDate) && !postingDate.equals(secondDate))) {
-			 return new CustomResponseDto(false, "Posting Date is not allowed before 2 days");
-		 }
-		 }
-		 else if(postingDate.before(newyesterdayDate)) {
-			 return new CustomResponseDto(false, "Posting Date is not allowed before 2 days"); 
-		 }
+		}
 		
-		 if(postingDate.before(newpoDate)) {
-			 return new CustomResponseDto(false, "Posting Date Should be Greater than PO Date");
-		 }
-		 
-		// if ("".equals(value) || value == null) {
-		// //status = AppBaseConstant.ASN_STATUS_GATE_IN;
-		//
-		// status = AppBaseConstant.ASN_STATUS_103_Posted;
-		// } else {
-		// status = AppBaseConstant.ASN_STATUS_101;
-		// }
-
 		String pono = lineDtos.get(0).getAdvanceshipmentnotice().getPo().getPurchaseOrderNumber();
 		int asnno = lineDtos.get(0).getAdvanceshipmentnotice().getAdvanceShipmentNoticeNo();
 
@@ -1535,7 +1519,8 @@ public class ASNController {
 
 		// String url
 		// ="https://172.18.2.29:44300/sap/bc/yweb03_ws_31?sap-client=100&po="+pono+"&asn="+asnno+"&asnid="+asnId+"&mvttyp=103";
-		String url = "https://172.18.2.36:44300/sap/bc/yweb03_ws_31?sap-client=100&po=" + pono + "&asn=" + asnno+ "&asnid=" + asnId + "&mvttyp=103";
+		 //String url = "https://172.18.2.36:44300/sap/bc/yweb03_ws_31?sap-client=100&po=" + pono + "&asn=" + asnno+ "&asnid=" + asnId + "&mvttyp=103";
+		String url = "https://172.18.2.29:44300/sap/bc/yweb03_ws_31?sap-client=100&po=" + pono + "&asn=" + asnno+ "&asnid=" + asnId + "&mvttyp=103";
 		System.out.println(url);
 		// ResponseDto resp1 = new ResponseDto();
 		URLConnection request = null;
@@ -1577,15 +1562,6 @@ public class ASNController {
 				param.put("date_103", new Date());
 				param.put("sap103Year", sap103Year);
 				param.put("sap103Id", sap103Id);
-
-				// Map<String, Object> par = AbstractContextServiceImpl.getParamMap("status",
-				// status);
-				// par.put("user", user);
-				// par.put("pass", pass);
-				// par.put("pono", pono);
-				// par.put("asnno", asnno);
-				// par.put("doctype",doctype);
-				// par.put("year", year);
 
 				boolean result = false;
 				boolean flag1 = Boolean.parseBoolean(flag);
@@ -1805,12 +1781,57 @@ public class ASNController {
 			where.put("advanceShipmentNoticeId", asnId);
 			int resultnew = asnService.updateByJpql(param, where);
 			CustomResponseDto resp = new CustomResponseDto(true, "GATE OUT Successful");
+			resp.addObject("status", AppBaseConstant.ASN_STATUS_GATE_OUT);
 			return resp;
 
 		}
 	}
 
 	
+	@PostMapping(value = "/asnGateOutBefore103/{asnId}")
+	public @ResponseBody CustomResponseDto asnGateOutBefore103(@PathVariable("asnId") Long asnId) {
+
+
+			Map<String, Object> param = AbstractContextServiceImpl.getParamMap("status",
+					AppBaseConstant.ASN_STATUS_GATE_OUT_103_PENDING);
+			param.put("isGateOut", "Y");
+			param.put("gateOutDate", new Date());
+			User closedBy = new User();
+			closedBy.setUserId(contextService.getUser().getUserId());
+			param.put("closedBy", closedBy);
+
+			Map<String, Object> where = new HashMap<>();
+			where.put("advanceShipmentNoticeId", asnId);
+			int resultnew = asnService.updateByJpql(param, where);
+			CustomResponseDto resp = new CustomResponseDto(true, "GATE OUT Successful");
+			resp.addObject("status", AppBaseConstant.ASN_STATUS_GATE_OUT_103_PENDING);
+			return resp;
+
+		
+	}
+	
+	
+	@PostMapping(value = "/asnGateOutBefore105/{asnId}")
+	public @ResponseBody CustomResponseDto asnGateOutBefore105(@PathVariable("asnId") Long asnId) {
+
+
+			Map<String, Object> param = AbstractContextServiceImpl.getParamMap("status",
+					AppBaseConstant.ASN_STATUS_GATE_OUT_105_PENDING);
+			param.put("isGateOut", "Y");
+			param.put("gateOutDate", new Date());
+			User closedBy = new User();
+			closedBy.setUserId(contextService.getUser().getUserId());
+			param.put("closedBy", closedBy);
+
+			Map<String, Object> where = new HashMap<>();
+			where.put("advanceShipmentNoticeId", asnId);
+			int resultnew = asnService.updateByJpql(param, where);
+			CustomResponseDto resp = new CustomResponseDto(true, "GATE OUT Successful");
+			resp.addObject("status", AppBaseConstant.ASN_STATUS_GATE_OUT_105_PENDING);
+			return resp;
+
+		
+	}
 	
 	@PostMapping(value = "/asnGateOutWithoutPO/{asnId}")
 	public @ResponseBody CustomResponseDto asnGateOutWithoutPO(@PathVariable("asnId") Long asnId) {
@@ -1828,6 +1849,7 @@ public class ASNController {
 			where.put("advanceShipmentNoticeId", asnId);
 			int resultnew = asnService.updateByJpql(param, where);
 			CustomResponseDto resp = new CustomResponseDto(true, "GATE OUT Successful");
+			resp.addObject("status", AppBaseConstant.ASN_STATUS_GATE_OUT_WITHOUT_PO);
 			return resp;
 
 		
@@ -2174,6 +2196,7 @@ public class ASNController {
 			return new CustomResponseDto(false, "Error While Updating Cost Center");
 		}
 
+		
 		// Create a trust manager that does not validate certificate chains
 		TrustManager[] trustAllCerts = new TrustManager[] { new X509TrustManager() {
 			public java.security.cert.X509Certificate[] getAcceptedIssuers() {
@@ -2217,7 +2240,7 @@ public class ASNController {
 		String password = asn.getpass();
 		Long asnId = asn.getAdvanceShipmentNoticeId();
 
-		// String url="https://172.18.2.29:44300/sap/bc/yweb03_WS_65?sap-client=100&asnid="+asnId;
+	//	 String url="https://172.18.2.29:44300/sap/bc/yweb03_WS_65?sap-client=100&asnid="+asnId;
 		String url = "https://172.18.2.36:44300/sap/bc/yweb03_WS_65?sap-client=100&asnid=" + asnId;
 
 		System.out.println(url);
@@ -2274,6 +2297,8 @@ public class ASNController {
 
 
 			}
+			
+			
 		} catch (MalformedURLException ex) {
 			ex.printStackTrace();
 		} catch (IOException ex) {
@@ -2295,7 +2320,46 @@ public class ASNController {
 		return null;
 
 	}
+	
+	@PostMapping(value = "/SaveSSNInvoicePDF")
+	public @ResponseBody AttachmentDto saveSSNInvoicePDF(@RequestParam("file") MultipartFile file,@RequestParam("serviceSheetNo") String serviceSheetNo
+	) throws IOException {
 
+	    String basePath = "D:\\SSNInvoiceUpload\\";
+	    File ssnDir = new File(basePath + serviceSheetNo);
+
+	    try {
+	        // 1. Create SSN folder if it doesn't exist
+	        if (!ssnDir.exists()) {
+	            ssnDir.mkdirs();
+	        }
+
+	        // 2. Delete any existing files in that folder
+	        File[] existingFiles = ssnDir.listFiles();
+	        if (existingFiles != null) {
+	            for (File existingFile : existingFiles) {
+	                if (existingFile.isFile()) {
+	                    existingFile.delete();
+	                }
+	            }
+	        }
+
+	        // 3. Save new file
+	        File targetFile = new File(ssnDir, file.getOriginalFilename());
+	        try (FileOutputStream output = new FileOutputStream(targetFile)) {
+	            output.write(file.getBytes());
+	        }
+
+	        System.out.println("Saved file for SSN: " + serviceSheetNo + " at " + targetFile.getAbsolutePath());
+
+	    } catch (Exception e) {
+	        e.printStackTrace();
+	        // Optionally return an error DTO or message
+	    }
+
+	    return null; // Replace with actual AttachmentDto if needed
+	}
+	
 	@PostMapping(value = "/getAsnByAsnId/{asnId}")
 	public @ResponseBody CustomResponseDto getAsnByAsnId(@PathVariable("asnId") Long asn) {
 		// AdvanceShipmentNoticeDto asndto=asnComponent.getAsnByAsnId(asn);
@@ -2349,8 +2413,8 @@ public class ASNController {
 		// Install the all-trusting host verifier
 		HttpsURLConnection.setDefaultHostnameVerifier(allHostsValid);
 
-		String url = "https://172.18.2.36:44300/sap/bc/yweb03_ws_21?sap-client=100&pono=" + PONO;
-	//	String url = "https://172.18.2.29:44300/sap/bc/yweb03_ws_21?sap-client=100&pono=" + PONO;
+	//	String url = "https://172.18.2.36:44300/sap/bc/yweb03_ws_21?sap-client=100&pono=" + PONO;
+		String url = "https://172.18.2.29:44300/sap/bc/yweb03_ws_21?sap-client=100&pono=" + PONO;
 		
 		System.out.println(url);
 		ResponseDto resp = new ResponseDto();

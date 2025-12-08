@@ -23,6 +23,7 @@ import javax.net.ssl.SSLSession;
 import javax.net.ssl.TrustManager;
 import javax.net.ssl.X509TrustManager;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -44,8 +45,10 @@ import com.novelerp.alkyl.dto.POReadDto;
 import com.novelerp.alkyl.dto.PoLineConditionDto;
 import com.novelerp.alkyl.dto.PurchaseOrderDto;
 import com.novelerp.alkyl.dto.PurchaseOrderLineDto;
+import com.novelerp.alkyl.dto.SAPSSNNODto;
 import com.novelerp.alkyl.dto.SearchPObySAPDto;
 import com.novelerp.alkyl.service.AdvanceShipmentNoticeService;
+import com.novelerp.alkyl.service.PurchaseOrderLineService;
 import com.novelerp.alkyl.service.PurchaseOrderService;
 import com.novelerp.appbase.master.service.ReferenceListService;
 import com.novelerp.appbase.util.AppBaseConstant;
@@ -78,6 +81,9 @@ public class PurchaseOrderController {
 
 	@Autowired
 	private PurchaseOrderService poService;
+	
+	@Autowired
+	private PurchaseOrderLineService poLineService;
 
 //	@Autowired
 //	private PurchaseOrderLineService poLineService;
@@ -291,6 +297,7 @@ public class PurchaseOrderController {
 	@PostMapping(value = "/getPOforGateEntry/{pono}/{doctype}")
 	
 	public @ResponseBody CustomResponseDto getPOforGateEntry(@PathVariable("pono") String pono,@PathVariable("doctype") String doctype) {
+	
 		CustomResponseDto resp = new CustomResponseDto();
 
 		Map<String, Object> params = new HashMap<String, Object>();
@@ -301,64 +308,6 @@ public class PurchaseOrderController {
 		if (contextService != null && contextService.getDefaultRole() != null
 				&& !CommonUtil.isStringEmpty(contextService.getDefaultRole().getValue())) {
 
-//			param.add(AppBaseConstant.ASN_STATUS_IN_TRANSIT);
-//			param.add(AppBaseConstant.ASN_STATUS_105);
-//			param.add(AppBaseConstant.ASN_STATUS_REPORTED);
-//			param.add(AppBaseConstant.ASN_STATUS_GATE_IN);
-//			param.add(AppBaseConstant.ASN_STATUS_CLOSED);
-//			param.add(AppBaseConstant.ASN_STATUS_103_IN_Progress);
-//			param.add(AppBaseConstant.ASN_STATUS_103_Posted);
-//
-//			params.put("status", param);
-//			List<AdvanceShipmentNoticeDto> gateentryAsnList = asnService.findDtos("getASNBYStatusForGateEntry", params);
-//
-//			if (gateentryAsnList.size() > 0) {
-//				if (gateentryAsnList != null) {
-//					resp.addObject("gateentryAsnList", gateentryAsnList);
-//				//	resp.setMessage("ASN Exist");
-//				//	resp.setSuccess(true);
-//
-//				}
-//				}
-//				else {
-//						resp.setMessage("Vendor Registered on Portal,Please Send Him ASN Reminder");
-//						resp.setSuccess(false);
-//				}
-		//	}	
-				
-		//	}
-
-//			else {
-//				PurchaseOrderDto purchaseOrderDto = poService.findDto("getPObyPONumber",
-//						AbstractContextServiceImpl.getParamMap("poNumber", pono));
-//						if (purchaseOrderDto != null) {
-//							
-//					BPartnerDto partner = partnerService.findDto("getPartnerByVendorSAPCodeForPO",
-//							AbstractContextServiceImpl.getParamMap("vendorCode", purchaseOrderDto.getVendorCode()));                         
-//                           
-//					if (partner == null) {
-//					//	resp.setMessage("Vendor Not Registered...Please Create ASN");
-//						//resp.setSuccess(false);
-//					} else {
-//						 String vendorPortaltable=purchaseOrderDto.getVendorPortal();
-//						 String Pstyp=purchaseOrderDto.getPstyp();
-//						 
-//						 if(vendorPortaltable.equals("Y"))							 
-//		                  {
-//							 if(Pstyp.equals("9")) {
-//
-//								 
-//							 }
-//							 else {
-//						        resp.setMessage("Vendor is Registered on Portal,Please Send Him ASN Reminder");
-//							    resp.setSuccess(false);
-//							 }
-//		                  }
-//					}
-//
-//				}
-
-			/*	else {*/
 					// Create a trust manager that does not validate certificate chains
 					TrustManager[] trustAllCerts = new TrustManager[] { new X509TrustManager() {
 						public java.security.cert.X509Certificate[] getAcceptedIssuers() {
@@ -399,8 +348,8 @@ public class PurchaseOrderController {
 					HttpsURLConnection.setDefaultHostnameVerifier(allHostsValid);
 				
 				
-					String url="https://172.18.2.36:44300/sap/bc/yweb03_ws_21?sap-client=100&pono="+pono+"&doctyp="+doctype;
-				//	String url="https://172.18.2.29:44300/sap/bc/yweb03_ws_21?sap-client=100&pono="+pono+"&doctyp="+doctype;
+				//	String url="https://172.18.2.36:44300/sap/bc/yweb03_ws_21?sap-client=100&pono="+pono+"&doctyp="+doctype;
+					String url="https://172.18.2.29:44300/sap/bc/yweb03_ws_21?sap-client=100&pono="+pono+"&doctyp="+doctype;
 				
 					System.out.println(url);
 
@@ -434,8 +383,6 @@ public class PurchaseOrderController {
 						
 
 						else {
-							// JSONObject headerArray = (JSONObject) obj.getJSONArray("HEADER").get(0);
-							// JSONArray headerArray=obj.getJSONArray("HEADER");
 							
 							String role = null;
 							if (contextService != null && contextService.getDefaultRole() != null
@@ -471,55 +418,6 @@ public class PurchaseOrderController {
 									
 								}
 
-//								if (isPOCreated) {
-//
-//									resp.setMessage("PO " + pono + " Uploaded Successfully");
-//									// resp.setMessage("PO Created Successfully");
-//									resp.setSuccess(true);
-//								}
-
-
-								
-//														}
-//							
-//							else {
-//								
-//								ObjectMapper mapper = new ObjectMapper();
-//								mapper.configure(DeserializationFeature.ACCEPT_SINGLE_VALUE_AS_ARRAY, true);
-//								String vendorPortal=headerArray.getString("vendorPortal");
-//								PurchaseOrderDto[] dto = mapper.readValue(headerArray.toString(), PurchaseOrderDto[].class);
-//								boolean isPOCreated = false;
-//								for (PurchaseOrderDto dtos : dto) {
-//									dtos.setStatus("ACPT");
-//									isPOCreated = poComponent.createPOFromSAP(dtos);
-//								}
-								
-								
-								
-								
-//								String vendorPortal=headerArray.getString("vendorPortal");
-//								String pstyp=headerArray.getString("pstyp");
-//								if (vendorPortal.equals("Y")) {
-//									if(pstyp.equals("9")) {
-//									resp.setMessage("Vendor Registered on Portal,Kindly Ask Vendor To Create SSN");
-//									resp.setSuccess(false);
-//									}
-//									else {
-//									resp.setMessage("Vendor Registered on Portal,Please Send Him ASN Reminder");
-//									resp.setSuccess(false);
-//									}
-
-//								if (isPOCreated) {
-//
-//									resp.setMessage("PO " + pono + " Uploaded Successfully");
-//									// resp.setMessage("PO Created Successfully");
-//									resp.setSuccess(true);
-//								}
-
-					//		}
-							
-								
-							//}
 						}
 					} catch (MalformedURLException ex) {
 						ex.printStackTrace();
@@ -547,7 +445,6 @@ public class PurchaseOrderController {
 
 
 	@PostMapping(value = "/getPOforUser/{pono}/{doctype}")
-//	@PostMapping(value = "/getPOforUser/{pono}/{doctype}/{poLineNo}")
 	public @ResponseBody CustomResponseDto getPOforUser(@PathVariable("pono") String pono,@PathVariable("doctype") String doctype) {
 		CustomResponseDto resp = new CustomResponseDto();
 		
@@ -664,23 +561,11 @@ public class PurchaseOrderController {
 					
 				//	String url="";
 					
-					  String url="https://172.18.2.36:44300/sap/bc/yweb03_ws_21?sap-client=100&pono="+pono+"&doctyp="+doctype;
-					//	String url="https://172.18.2.29:44300/sap/bc/yweb03_ws_21?sap-client=100&pono="+pono+"&doctyp="+doctype;
-//					
-//					if(doctype.equals("PO-ASN")) {
-//
-//				//  String url="https://172.18.2.36:44300/sap/bc/yweb03_ws_21?sap-client=100&pono="+pono+"&doctyp="+doctype;
-//				//	String url="https://172.18.2.29:44300/sap/bc/yweb03_ws_21?sap-client=100&pono="+pono+"&doctyp="+doctype;
-//						
-//					  url="https://172.18.2.36:44300/sap/bc/yweb03_ws_21?sap-client=100&pono="+pono+"&doctyp="+doctype;
-//					//url="https://172.18.2.29:44300/sap/bc/yweb03_ws_21?sap-client=100&pono="+pono+"&doctyp="+doctype;
-//					}
-//					else if(doctype.equals("PO-SSN")) {
-//						
-//					  url="https://172.18.2.36:44300/sap/bc/yweb03_ws_21?sap-client=100&pono="+pono+"&doctyp="+doctype;
-//					//url="https://172.18.2.29:44300/sap/bc/yweb03_ws_21?sap-client=100&pono="+pono+"&doctyp="+doctype;
-//						
-//					}
+					
+		
+				//	  String url="https://172.18.2.36:44300/sap/bc/yweb03_ws_21?sap-client=100&pono="+pono+"&doctyp="+doctype;
+					  String url="https://172.18.2.29:44300/sap/bc/yweb03_ws_21?sap-client=100&pono="+pono+"&doctyp="+doctype;
+
 					System.out.println(url);
 
 					URLConnection request = null;
@@ -721,11 +606,17 @@ public class PurchaseOrderController {
 							 
 							 objJson.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
 							 PurchaseOrderDto dto = objJson.readValue(headerArray.toString(), PurchaseOrderDto.class);
-							 List<PurchaseOrderDto> searchedPOList= new ArrayList<PurchaseOrderDto>();
-							 dto.setStatus("ACPT");
-							 searchedPOList.add(dto);
+                              if(!dto.getItemCategory().equals("D")) {
 							 
-							 resp.addObject("purchaseOrderList", searchedPOList);
+							     List<PurchaseOrderDto> searchedPOList= new ArrayList<PurchaseOrderDto>();
+							     dto.setStatus("ACPT");
+							     searchedPOList.add(dto);							 
+							     resp.addObject("purchaseOrderList", searchedPOList);
+							 }
+                              else if(dto.getItemCategory().equals("D") && dto.getPurchaseOrderNumber().startsWith("36")) {
+      							resp.setMessage("Please enter a material PO number");
+      							resp.setSuccess(false);  
+                              }
 //							resp.setMessage("PO IS RELEASED");
 //							resp.setSuccess(true);
 						}
@@ -754,7 +645,353 @@ public class PurchaseOrderController {
 
 	
 	
+	@PostMapping(value = "/getServicePOforUser/{pono}/{doctype}/{poLineNo}")
+	public @ResponseBody CustomResponseDto getServicePOforUser(@PathVariable("pono") String pono,@PathVariable("doctype") String doctype,@PathVariable("poLineNo") String poLineNo) {
 	
+		CustomResponseDto resp = new CustomResponseDto();
+		
+		Map<String, Object> params = new HashMap<String, Object>();
+		List<String> param = new ArrayList<>();
+		
+		params.put("pono", pono);
+		
+		/*asnstatus*/
+		
+		param.add(AppBaseConstant.ASN_STATUS_IN_TRANSIT);
+		param.add(AppBaseConstant.ASN_STATUS_105);
+		param.add(AppBaseConstant.ASN_STATUS_REPORTED);
+		param.add(AppBaseConstant.ASN_STATUS_GATE_IN);
+		param.add(AppBaseConstant.ASN_STATUS_CLOSED);
+		param.add(AppBaseConstant.ASN_STATUS_103_IN_Progress);
+		param.add(AppBaseConstant.ASN_STATUS_103_Posted);
+		param.add(AppBaseConstant.ASN_STATUS_101);
+		param.add(AppBaseConstant.ASN_STATUS_CANCELED);
+		
+		/*servicesheetstatus*/
+		
+		param.add(AppBaseConstant.SERVICE_SHEET_STATUS_IN_PROGRESS);
+		param.add(AppBaseConstant.SERVICE_SHEET_STATUS_APPROVED);
+		param.add(AppBaseConstant.SERVICE_SHEET_STATUS_REJECTED);
+		param.add(AppBaseConstant.SERVICE_SHEET_STATUS_DRAFTED);
+		param.add(AppBaseConstant.SERVICE_SHEET_STATUS_APPROVED_2);
+		
+		
+		params.put("status", param);
+	
+		
+		List<AdvanceShipmentNoticeDto> gateentryAsnList = asnService.findDtos("getASNBYStatusForGateEntry", params);
+
+		if (gateentryAsnList.size() > 0) {
+			if (gateentryAsnList != null) {
+				resp.addObject("gateentryAsnList", gateentryAsnList);
+			//	resp.setMessage("ASN Exist");
+			//	resp.setSuccess(true);
+
+			}
+			}
+		else {
+		
+		PurchaseOrderDto purchaseOrderDto = poService.findDto("getPObyPONumber",AbstractContextServiceImpl.getParamMap("poNumber", pono));
+		if (purchaseOrderDto != null) {
+					
+			BPartnerDto partner = partnerService.findDto("getPartnerByVendorSAPCodeForPO",
+					AbstractContextServiceImpl.getParamMap("vendorCode", purchaseOrderDto.getVendorCode()));                         
+                   
+			if (partner == null) {
+			//	resp.setMessage("Vendor Not Registered...Please Create ASN");
+				//resp.setSuccess(false);
+			} else {
+				 String vendorPortaltable=purchaseOrderDto.getVendorPortal();
+				 String Pstyp=purchaseOrderDto.getPstyp();
+				 
+				 if(vendorPortaltable.equals("Y"))							 
+                  {
+					 if(Pstyp.equals("9")) {
+
+						 
+					 }
+					 else {
+				        resp.setMessage("Vendor is Registered on Portal,Please Send Him ASN Reminder");
+					    resp.setSuccess(false);
+					 }
+                  }
+			}
+
+		}
+
+		}
+		
+		
+		// Create a trust manager that does not validate certificate chains
+					TrustManager[] trustAllCerts = new TrustManager[] { new X509TrustManager() {
+						public java.security.cert.X509Certificate[] getAcceptedIssuers() {
+							return null;
+						}
+
+						public void checkClientTrusted(X509Certificate[] certs, String authType) {
+						}
+
+						public void checkServerTrusted(X509Certificate[] certs, String authType) {
+						}
+					} };
+
+					// Install the all-trusting trust manager
+					SSLContext sc = null;
+					try {
+						sc = SSLContext.getInstance("SSL");
+					} catch (NoSuchAlgorithmException e1) {
+						// TODO Auto-generated catch block
+						e1.printStackTrace();
+					}
+					try {
+						sc.init(null, trustAllCerts, new java.security.SecureRandom());
+					} catch (KeyManagementException e1) {
+						// TODO Auto-generated catch block
+						e1.printStackTrace();
+					}
+					HttpsURLConnection.setDefaultSSLSocketFactory(sc.getSocketFactory());
+
+					// Create all-trusting host name verifier
+					HostnameVerifier allHostsValid = new HostnameVerifier() {
+						public boolean verify(String hostname, SSLSession session) {
+							return true;
+						}
+					};
+
+					// Install the all-trusting host verifier
+					HttpsURLConnection.setDefaultHostnameVerifier(allHostsValid);
+					
+				//	String url="";
+					
+					
+		//			String url="https://172.18.2.29:44300/sap/bc/yweb03_WS_69?sap-client=100&pono="+pono+"&doctyp="+doctype+"&poLineNo="+poLineNo;
+					String url="https://172.18.2.36:44300/sap/bc/yweb03_WS_69?sap-client=100&pono="+pono+"&doctyp="+doctype+"&poLineNo="+poLineNo;
+					
+
+					System.out.println(url);
+
+					URLConnection request = null;
+					try {
+						URL u = new URL(url);
+						
+						request = u.openConnection();
+						request.connect();
+						BufferedReader br = new BufferedReader(new InputStreamReader(request.getInputStream()));
+						StringBuilder sb = new StringBuilder();
+						String line;
+						while ((line = br.readLine()) != null) {
+							sb.append(line + "\n");
+						}
+						System.out.println(sb);
+						br.close();
+						JSONObject obj = new JSONObject(sb.toString());
+						
+					
+						
+					String Message = obj.getString("message");
+						
+						if (Message.equals("PO not yet released")) {
+
+							resp.setMessage("PO not yet released");
+							resp.setSuccess(false);
+
+						} else if (Message.equals("PO NOT FOUND,PLS CHECK PO NO..")) {
+							resp.setMessage("PO NOT FOUND,PLS CHECK PO NO..");
+							resp.setSuccess(false);
+						}
+						else {
+							JSONObject headerArray = obj.getJSONObject("HEADER");
+							System.out.println(obj);
+							System.out.println(headerArray);
+							
+							 ObjectMapper objJson = new ObjectMapper();
+							 
+							 objJson.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+							 PurchaseOrderDto dto = objJson.readValue(headerArray.toString(), PurchaseOrderDto.class);
+							 
+							 if(dto.getItemCategory().equals("L")) {
+								 
+								 resp.setMessage("This is Subcontract PO Please process with Material PO-ASN");
+								 resp.setSuccess(false);
+							 }else {
+							 
+							 List<PurchaseOrderDto> searchedPOList= new ArrayList<PurchaseOrderDto>();
+							 dto.setStatus("ACPT");
+							 searchedPOList.add(dto);						 
+							 resp.addObject("purchaseOrderList", searchedPOList);
+							 }
+						}
+					
+
+					} catch (MalformedURLException ex) {
+						ex.printStackTrace();
+					} catch (IOException ex) {
+						ex.printStackTrace();
+					} finally {
+						if (request != null) {
+							try {
+								((HttpURLConnection) request).disconnect();
+							} catch (Exception ex) {
+								ex.printStackTrace();
+							}
+						}
+
+					}
+		
+
+		
+		return resp;
+
+	}
+
+	
+	
+	@PostMapping(value = "/getServicePOforGateEntry/{pono}/{doctype}/{poLineNo}")
+	public @ResponseBody CustomResponseDto getServicePOforGateEntry(@PathVariable("pono") String pono,@PathVariable("doctype") String doctype,@PathVariable("poLineNo") String poLineNo) {
+		CustomResponseDto resp = new CustomResponseDto();
+
+		Map<String, Object> params = new HashMap<String, Object>();
+		
+
+		params.put("pono", pono);
+
+		if (contextService != null && contextService.getDefaultRole() != null
+				&& !CommonUtil.isStringEmpty(contextService.getDefaultRole().getValue())) {
+			
+					// Create a trust manager that does not validate certificate chains
+					TrustManager[] trustAllCerts = new TrustManager[] { new X509TrustManager() {
+						public java.security.cert.X509Certificate[] getAcceptedIssuers() {
+							return null;
+						}
+
+						public void checkClientTrusted(X509Certificate[] certs, String authType) {
+						}
+
+						public void checkServerTrusted(X509Certificate[] certs, String authType) {
+						}
+					} };
+
+					// Install the all-trusting trust manager
+					SSLContext sc = null;
+					try {
+						sc = SSLContext.getInstance("SSL");
+					} catch (NoSuchAlgorithmException e1) {
+						// TODO Auto-generated catch block
+						e1.printStackTrace();
+					}
+					try {
+						sc.init(null, trustAllCerts, new java.security.SecureRandom());
+					} catch (KeyManagementException e1) {
+						// TODO Auto-generated catch block
+						e1.printStackTrace();
+					}
+					HttpsURLConnection.setDefaultSSLSocketFactory(sc.getSocketFactory());
+
+					// Create all-trusting host name verifier
+					HostnameVerifier allHostsValid = new HostnameVerifier() {
+						public boolean verify(String hostname, SSLSession session) {
+							return true;
+						}
+					};
+
+					// Install the all-trusting host verifier
+					HttpsURLConnection.setDefaultHostnameVerifier(allHostsValid);
+				
+					
+				//	String url="https://172.18.2.29:44300/sap/bc/yweb03_WS_69?sap-client=100&pono="+pono+"&doctyp="+doctype+"&poLineNo="+poLineNo;
+					String url="https://172.18.2.36:44300/sap/bc/yweb03_WS_69?sap-client=100&pono="+pono+"&doctyp="+doctype+"&poLineNo="+poLineNo;
+					
+				
+				
+					System.out.println(url);
+
+					URLConnection request = null;
+					try {
+						URL u = new URL(url);
+						request = u.openConnection();
+						request.connect();
+						BufferedReader br = new BufferedReader(new InputStreamReader(request.getInputStream()));
+						StringBuilder sb = new StringBuilder();
+						String line;
+						while ((line = br.readLine()) != null) {
+							sb.append(line + "\n");
+						}
+						System.out.println(sb);
+						br.close();
+
+						JSONObject obj = new JSONObject(sb.toString());
+						System.out.println(obj);
+						String Message = obj.getString("message");
+						
+						if (Message.equals("PO not yet released")) {
+
+							resp.setMessage("PO not yet released");
+							resp.setSuccess(false);
+
+						} else if (Message.equals("PO NOT FOUND,PLS CHECK PO NO..")) {
+							resp.setMessage("PO NOT FOUND,PLS CHECK PO NO..");
+							resp.setSuccess(false);
+						}
+						
+
+						else {
+							String role = null;
+							if (contextService != null && contextService.getDefaultRole() != null
+									&& !CommonUtil.isStringEmpty(contextService.getDefaultRole().getValue())) {
+								role = contextService.getDefaultRole().getValue();
+							}
+							
+							JSONObject headerArray = obj.getJSONObject("HEADER");
+							
+							
+							
+//							if(role.equals(AppBaseConstant.ROLE_VENDOR_ADMIN)) {
+								ObjectMapper mapper = new ObjectMapper();
+								mapper.configure(DeserializationFeature.ACCEPT_SINGLE_VALUE_AS_ARRAY, true);
+								mapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+
+								PurchaseOrderDto[] dto = mapper.readValue(headerArray.toString(), PurchaseOrderDto[].class);
+								boolean isPOCreated = false;
+								
+								if(role.equals(AppBaseConstant.ROLE_VENDOR_ADMIN)) {
+								
+								for (PurchaseOrderDto dtos : dto) {
+									isPOCreated = poComponent.createPOFromSAP(dtos);
+								}
+								}else {
+									
+									for (PurchaseOrderDto dtos : dto) {
+										dtos.setStatus("ACPT");
+										isPOCreated = poComponent.createPOFromSAP(dtos);
+									}
+									
+								}
+
+						}
+					} catch (MalformedURLException ex) {
+						ex.printStackTrace();
+					} catch (IOException ex) {
+						ex.printStackTrace();
+					} finally {
+						if (request != null) {
+							try {
+								((HttpURLConnection) request).disconnect();
+							} catch (Exception ex) {
+								ex.printStackTrace();
+							}
+						}
+
+					}
+
+/*				}*/
+
+		//	}
+
+		}
+		return resp;
+
+	}	
+
 	
 	
 	
@@ -1131,7 +1368,114 @@ public class PurchaseOrderController {
 		return status;
 		}
 	
-	
+	@PostMapping(value = "/updateServiceNoFromSAP")
+	@Scheduled(cron = AppBaseConstant.SCHEDULAR_TIME_SSN_FROM_SAP)
+	public @ResponseBody CustomResponseDto updateServiceNoFromSAP() {
+		CustomResponseDto resp = new CustomResponseDto();
+
+		// Create a trust manager that does not validate certificate chains
+		TrustManager[] trustAllCerts = new TrustManager[] { new X509TrustManager() {
+			public java.security.cert.X509Certificate[] getAcceptedIssuers() {
+				return null;
+			}
+
+			public void checkClientTrusted(X509Certificate[] certs, String authType) {
+			}
+
+			public void checkServerTrusted(X509Certificate[] certs, String authType) {
+			}
+		} };
+
+		// Install the all-trusting trust manager
+		SSLContext sc = null;
+		try {
+			sc = SSLContext.getInstance("SSL");
+		} catch (NoSuchAlgorithmException e1) {
+			// TODO Auto-generated catch block
+			e1.printStackTrace();
+		}
+		try {
+			sc.init(null, trustAllCerts, new java.security.SecureRandom());
+		} catch (KeyManagementException e1) {
+			// TODO Auto-generated catch block
+			e1.printStackTrace();
+		}
+		HttpsURLConnection.setDefaultSSLSocketFactory(sc.getSocketFactory());
+
+		// Create all-trusting host name verifier
+		HostnameVerifier allHostsValid = new HostnameVerifier() {
+			public boolean verify(String hostname, SSLSession session) {
+				return true;
+			}
+		};
+
+		// Install the all-trusting host verifier
+		HttpsURLConnection.setDefaultHostnameVerifier(allHostsValid);
+
+		String url = "http://172.18.2.29:44300/sap/bc/yweb03_WS_70?sap-client=100&todate=20250825";
+		// String
+		// url="https://172.18.2.29:44300/sap/bc/yweb03_WS_55?sap-client=100&vendor=" +
+		// vendorSapCode;
+
+		System.out.println(url);
+
+		URLConnection request = null;
+
+		try {
+			URL u = new URL(url);
+			request = u.openConnection();
+			request.connect();
+			BufferedReader br = new BufferedReader(new InputStreamReader(request.getInputStream()));
+			StringBuilder sb = new StringBuilder();
+			String line;
+			while ((line = br.readLine()) != null) {
+				sb.append(line + "\n");
+			}
+			System.out.println(sb);
+			br.close();
+
+			// JSONObject obj = new JSONObject(sb.toString());
+			JSONArray headerArray = new JSONArray(sb.toString());
+			// System.out.println(headerArray);
+
+			ObjectMapper objJson = new ObjectMapper();
+			objJson.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+
+			SAPSSNNODto[] dto = objJson.readValue(headerArray.toString(), SAPSSNNODto[].class);
+
+			for (SAPSSNNODto dtos : dto) {
+				Map<String, Object> param = AbstractContextServiceImpl.getParamMap("lineItemNumber",
+						dtos.getLineitem());
+				param.put("poNumber", dtos.getPONO());
+
+				PurchaseOrderLineDto poLineDto = poLineService.findDto("getPOLineByPOandLineItemNumber", param);
+				if (null != poLineDto) {
+					int result = poLineService.updateByJpql(
+							AbstractContextServiceImpl.getParamMap("SAPServiceSheetNo", dtos.getServiceSheetNo()),
+							AbstractContextServiceImpl.getParamMap("purchaseOrderLineId",
+									poLineDto.getPurchaseOrderLineId()));
+				}
+
+			}
+
+		} catch (MalformedURLException ex) {
+			ex.printStackTrace();
+		} catch (IOException ex) {
+			ex.printStackTrace();
+		} finally {
+			if (request != null) {
+				try {
+					((HttpURLConnection) request).disconnect();
+				} catch (Exception ex) {
+					ex.printStackTrace();
+				}
+			}
+
+		}
+		return resp;
+
+	}
+
 	
 	
 	

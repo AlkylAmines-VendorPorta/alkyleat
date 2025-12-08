@@ -84,6 +84,7 @@ public class BidderDto extends CommonContextDto{
 	private String totalOtherChargeAmt;
 	private String vendorIncoDescription;
 	private String saprfqno;
+	private String isrfqnogenerated;
 //	private String rfqNo;
 	
 	public Long getBidderId() {
@@ -381,6 +382,12 @@ public class BidderDto extends CommonContextDto{
 	}
 	public void setSaprfqno(String saprfqno) {
 		this.saprfqno = saprfqno;
+	}
+	public String getIsrfqnogenerated() {
+		return isrfqnogenerated;
+	}
+	public void setIsrfqnogenerated(String isrfqnogenerated) {
+		this.isrfqnogenerated = isrfqnogenerated;
 	}
 
 

@@ -56,6 +56,7 @@ public class PRLineDto extends CommonContextDto {
 	private String desireVendorCode;
 //	private String plantDesc;
 	private String plantDESC;
+	private String sapStatus;
 	
 	public Long getPrLineId() {
 		return prLineId;
@@ -268,6 +269,13 @@ public class PRLineDto extends CommonContextDto {
 	public void setPlantDESC(String plantDESC) {
 		this.plantDESC = plantDESC;
 	}
+	
+	public String getSapStatus() {
+		return sapStatus;
+	}
+	public void setSapStatus(String sapStatus) {
+		this.sapStatus = sapStatus;
+	}
 	@Override
 	public String toString() {
 		return "PRLineDto [prLineId=" + prLineId + ", code=" + code + ", name=" + name + ", description=" + description
@@ -280,8 +288,10 @@ public class PRLineDto extends CommonContextDto {
 				+ accountAssignment + ", buyer=" + buyer + ", headerText=" + headerText + ", matGrp=" + matGrp
 				+ ", matGrpDesc=" + matGrpDesc + ", itemCategory=" + itemCategory + ", itemText=" + itemText
 				+ ", buyerId=" + buyerId + ", materialPOText=" + materialPOText + ", fixedVendorCode=" + fixedVendorCode
-				+ ", desireVendorCode=" + desireVendorCode + ", plantDESC=" + plantDESC + "]";
-	}	
+				+ ", desireVendorCode=" + desireVendorCode + ", plantDESC=" + plantDESC + ", sapStatus=" + sapStatus
+				+ "]";
+	}
+
 	
 //	public String getPlantDesc() {
 //		return plantDesc;

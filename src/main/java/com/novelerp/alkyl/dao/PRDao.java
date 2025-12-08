@@ -17,4 +17,8 @@ public interface PRDao extends CommonDao<PR, PRDto> {
 
 	public String getPRByFilter(PRReadDto dto);
 
+	String getPRDetailsDao(PRReadDto dto);
+
+	String getPRByPRID();
+
 }

@@ -14,8 +14,10 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import javax.annotation.PostConstruct;
 import javax.net.ssl.HostnameVerifier;
@@ -44,18 +46,24 @@ import com.novelerp.alkyl.dto.PRDto;
 import com.novelerp.alkyl.dto.PRLineDto;
 import com.novelerp.alkyl.dto.PRLineFilterDto;
 import com.novelerp.alkyl.dto.PRLineFromSapDto;
+import com.novelerp.alkyl.dto.PRLineStatusUpdateDto;
 import com.novelerp.alkyl.dto.PurchaseOrderDto;
 import com.novelerp.alkyl.dto.PurchaseOrderLineDto;
 import com.novelerp.alkyl.entity.PRLine;
 import com.novelerp.alkyl.service.PRLineService;
 import com.novelerp.alkyl.service.PRService;
 import com.novelerp.appbase.util.AppBaseConstant;
+import com.novelerp.appcontext.dao.UserDao;
 import com.novelerp.appcontext.dto.BPartnerDto;
+import com.novelerp.appcontext.dto.UserDto;
 import com.novelerp.appcontext.entity.User;
 import com.novelerp.appcontext.service.ContextService;
+import com.novelerp.appcontext.service.UserService;
 import com.novelerp.appcontext.service.impl.AbstractContextServiceImpl;
 import com.novelerp.commons.util.CommonUtil;
 import com.novelerp.core.dto.CustomResponseDto;
+import com.novelerp.core.dto.MailDto;
+import com.novelerp.core.service.MailService;
 import com.novelerp.core.util.CoreReferenceConstants;
 
 @Service
@@ -73,6 +81,15 @@ public class PRLineServiceImpl extends AbstractContextServiceImpl<PRLine, PRLine
 	@Autowired
 	@Qualifier("jwtUserContext")
 	private ContextService contextService;
+	
+	@Autowired
+	private UserService userService;
+	
+	@Autowired
+	private MailService mailService;
+	
+	@Autowired
+	private PRLineService prLineService;
 	
 	@PostConstruct
 	protected void init() {
@@ -141,6 +158,7 @@ public class PRLineServiceImpl extends AbstractContextServiceImpl<PRLine, PRLine
 		oldDto.setFixedVendorCode(newDto.getFixedVendorCode());
 		oldDto.setDesireVendorCode(newDto.getDesireVendorCode());
 		oldDto.setPlantDESC(newDto.getPlantDESC());
+		oldDto.setBuyer(newDto.getBuyer());
 		return oldDto;
 	}
 
@@ -328,6 +346,8 @@ public class PRLineServiceImpl extends AbstractContextServiceImpl<PRLine, PRLine
      
  	User pmapprovedBy= new User();
  	pmapprovedBy.setUserId(contextService.getUser().getUserId());
+ 	
+ 	Map<Long, Set<String>> buyerToPrNumbersMap = new HashMap<>(); // Buyer ID -> Set of PR Numbers
 
 		
 			for(PRLineDto prLine:prLineDto){
@@ -345,7 +365,17 @@ public class PRLineServiceImpl extends AbstractContextServiceImpl<PRLine, PRLine
 				prMap.put("pmapprovedDate", new Date());
 				result=prService.updateByJpql(prMap, AbstractContextServiceImpl.getParamMap("prId", prLine.getPr().getPrId()));
 				}
+				
+
+				String prNumber = prLine.getPr().getPrNumber(); 
+		        buyerToPrNumbersMap.computeIfAbsent(prLine.getBuyerId(), k -> new HashSet<>()).add(prNumber);
 			}
+			
+			// Send mail to each buyer with their PR Numbers
+		    for (Map.Entry<Long, Set<String>> entry : buyerToPrNumbersMap.entrySet()) {
+		    	sendEmailToBuyer(entry.getKey(), entry.getValue());
+		    }
+		    
 			if(result>0){
 				return true;
 			}
@@ -358,13 +388,18 @@ public class PRLineServiceImpl extends AbstractContextServiceImpl<PRLine, PRLine
 
 		CustomResponseDto resp = new CustomResponseDto();
 		String prNo=prLineDto.getPrNoFrom();
-		String purchaseGroup=Arrays.asList(prLineDto.getMultiplePurchaseGroup()).toString();
-		String purchaseGroupList = purchaseGroup.replaceAll("[\\[\\]]", "").replace(",", " ");
+		String purchaseGroupList="";
+		String plantList="";
+		if(null!=prLineDto.getMultiplePurchaseGroup()){
+		 String purchaseGroup=Arrays.asList(prLineDto.getMultiplePurchaseGroup()).toString();
+		 purchaseGroupList = purchaseGroup.replaceAll("[\\[\\]]", "").replace(",", " ");
+		}
 //		String purchaseGroup=prLineDto.getPurchaseGroupFrom();
 //		String plant=prLineDto.getPlant();
-		String plant=Arrays.asList(prLineDto.getMultiplePlantList()).toString();
-		String plantList = plant.replaceAll("[\\[\\]]", "").replace(",", " ");
-		
+		if(null!=prLineDto.getMultiplePlantList()){
+		  String plant=Arrays.asList(prLineDto.getMultiplePlantList()).toString();
+		  plantList = plant.replaceAll("[\\[\\]]", "").replace(",", " ");
+		}
 		
 		
 		if(prNo==null) {
@@ -416,39 +451,15 @@ public class PRLineServiceImpl extends AbstractContextServiceImpl<PRLine, PRLine
 					HttpsURLConnection.setDefaultHostnameVerifier(allHostsValid);
 					
 					
-//					Long partnerId=partnerComponent.getLoggedInUser().getPartner().getbPartnerId();
-//					
-//					BPartnerDto partner = partnerService.findDto("getPartnerByPartnerId",
-//							AbstractContextServiceImpl.getParamMap("partnerId", partnerId));
 					
-//					if (contextService != null && contextService.getDefaultRole() != null
-//							&& !CommonUtil.isStringEmpty(contextService.getDefaultRole().getValue())) {
-//						role = contextService.getDefaultRole().getValue();
-//					}
-					
-//					String vendorSapCode=partner.getVendorSapCode();
-					JSONArray newjsonlist=new JSONArray();
-					
-					
-					String url="https://172.18.2.33:44300/sap/bc/yweb03_WS_52?sap-client=100&PR_NO="+prNo+"&PR_GRP="+purchaseGroupList+"&PR_PLANT="+plantList;
-//					String url="https://172.18.2.29:44300/sap/bc/yweb03_WS_52?sap-client=100&PR_NO="+prNo+"&PR_GRP="+purchaseGroupList+"&PR_PLANT="+plantList;
-					//String url="https://172.18.2.36:44300/sap/bc/yweb03_WS_52?sap-client=100&PR_NO="+prNo+"&PR_GRP="+purchaseGroup+"&PR_PLANT="+plant;
+				//	String url="https://172.18.2.29:44300/sap/bc/yweb03_WS_52?sap-client=100&PR_NO="+prNo+"&PR_GRP="+purchaseGroupList+"&PR_PLANT="+plantList;
+					String url="https://172.18.2.36:44300/sap/bc/yweb03_WS_52?sap-client=100&PR_NO="+prNo+"&PR_GRP="+purchaseGroupList+"&PR_PLANT="+plantList;
 				
 					System.out.println(url);
 
 					URLConnection request = null;
 					
 					Map<String, Object> params = new HashMap<String, Object>();
-				//	params.put("prNo", prNo);
-//					PRDto oldDto = prService.findDtos("getPRByPRNumber", params);
-					
-			//		PRDto oldDto=prService.findDto("getPRByPRNumber", AbstractContextServiceImpl.getParamMap("prNo", prNo));
-					
-			//		Map<String, Object> params = new HashMap<String, Object>();
-//					params.put("prId", prID);
-				
-					
-					
 					
 					try {
 //						URL u = new URL(url);
@@ -482,9 +493,7 @@ public class PRLineServiceImpl extends AbstractContextServiceImpl<PRLine, PRLine
 						// PRLineFromSapDto[] dto = objJson.readValue(headerArray.toString(), PRLineFromSapDto[].class);
 						 
 							 PRDto[] dto = mapper.readValue(obj.toString(), PRDto[].class);
-						 
-							
-							 String oldDto="";
+						
 						 for(PRDto dtos:dto){
 							 
 							 List<PRLineDto> prLineList1= dtos.getPrLines();
@@ -500,22 +509,29 @@ public class PRLineServiceImpl extends AbstractContextServiceImpl<PRLine, PRLine
 						 
                              for(PRLineDto prline:prLineListArray) {
 							
+                            	
+                            	
+    								 params.put("prNumber", prline.getPr().getPrNumber());
+    								 params.put("lineNo", prline.getPrLineNumber());
+    								 params.put("plant", prline.getPlant());
+    								 prLineoldDto= findDto("getPRLineByPRANDLINEforbuyer",params);
+    							
 							 
-							 if(prNo!="") {
-								 params.put("prNumber", prNo);
-									params.put("lineNo", prline.getPrLineNumber());
-									 prLineoldDto= findDto("getPRLineByPRANDLINE",params);
-							 }
+//							 if(prNo!="") {
+//								 params.put("prNumber", prNo);
+//									params.put("lineNo", prline.getPrLineNumber());
+//									 prLineoldDto= findDto("getPRLineByPRANDLINE",params);
+//							 }
 							 
-							 if(purchaseGroupList!=null) {
-								 for(String PG:prLineDto.getMultiplePurchaseGroup()) {
-									params.put("prNumber", prline.getPr().getPrNumber()); 
-//									params.put("purchaseGroup", purchaseGroup);
-									params.put("purchaseGroup", PG);
-									params.put("lineNo", prline.getPrLineNumber());
-									prLineoldDto= findDto("getPRLineByPRANDLINEorBuyer",params);
-								 }
-								 }
+//							 if(purchaseGroupList!=null) {
+//								 for(String PG:prLineDto.getMultiplePurchaseGroup()) {
+//									params.put("prNumber", prline.getPr().getPrNumber()); 
+////									params.put("purchaseGroup", purchaseGroup);
+//									params.put("purchaseGroup", PG);
+//									params.put("lineNo", prline.getPrLineNumber());
+//									prLineoldDto= findDto("getPRLineByPRANDLINEorBuyer",params);
+//								 }
+//								 }
 							 
 //							 if(purchaseGroup!=null) {
 //								params.put("prNumber", prline.getPr().getPrNumber()); 
@@ -532,37 +548,7 @@ public class PRLineServiceImpl extends AbstractContextServiceImpl<PRLine, PRLine
 							 prLineListFinal.add(prLineoldDto);
 							
 							 }
-//							 else {
-//								 resp.setMessage("There are some pos not fetched on portal" +prline.getPr().getPrNumber());
-//								 resp.setSuccess(false);
-//								
-//							 }
 						 }
-						 
-//						 for(PRLineDto prline:prLineList) {
-//							
-//							 
-//							 if(prNo!=null) {
-//								 params.put("prNumber", prNo);
-//									params.put("lineNo", prline.getPrLineNumber());
-//									 prLineoldDto= findDto("getPRLineByPRANDLINE",params);
-//							 }
-//							 
-//							 if(purchaseGroup!=null) {
-//								 params.put("prNumber", oldDto); 
-//								params.put("purchaseGroup", purchaseGroup);
-//								params.put("lineNo", prline.getPrLineNumber());
-//								prLineoldDto= findDto("getPRLineByPRANDLINEorBuyer",params);
-//							 }
-//							
-//							 
-//							 
-//							 
-//							 prline.setPr(prLineoldDto.getPr());
-//							 prline.setPrLineId(prLineoldDto.getPrLineId());
-//							 prline.setBuyer(prLineoldDto.getBuyer());
-//						 }
-						 
 						 
 						 resp.addObject("prlineList", prLineListFinal);
 						 resp.addObject("role", role);
@@ -598,5 +584,196 @@ public class PRLineServiceImpl extends AbstractContextServiceImpl<PRLine, PRLine
 		
 	}
 
+	@Override
+	@Transactional(propagation=Propagation.REQUIRED)
+	public void MarkPRLineInActive(List<PRLineDto> prLineDto) {
+             
+		for(PRLineDto prLine:prLineDto){
+				HashMap<String, Object> prLineMap=new HashMap<>();
+				prLineMap.put("isActive", "N");
+				updateByJpql(prLineMap, AbstractContextServiceImpl.getParamMap("prLineId", prLine.getPrLineId()));
+				}
+			}
+	
+	
+	private void sendEmailToBuyer(Long UserID, Set<String> prNumbers) {
+	 //   User buyer = userDao.getuserById(UserID); // Assume this returns a User object
+		
+		Map<String, Object> params= new HashMap<>();
+		params.put("UserID", UserID);
+	//    UserDto buyer=userService.findDto("getuserById", params);
+		UserDto buyer=userService.findDto("getbuyerDetails", params);
+	    if (buyer != null && buyer.getEmail() != null) {
+	        String to = buyer.getEmail();
+	    	try {
+	    			MailDto mailDto = new MailDto();
+	    			
+	    			mailDto.setSubject("PR Assignment Notification");
+	    			
+	    			 // Build PR list HTML
+	    	        StringBuilder prListHtml = new StringBuilder();
+	    	        prListHtml.append("<ul>");
+	    	        for (String prNumber : prNumbers) {
+	    	            prListHtml.append("<li>PR Number: ").append(prNumber).append("</li>");
+	    	        }
+	    	        prListHtml.append("</ul>");
+	    			
+	    	     // Build full HTML content
+	    	        StringBuilder mailContent = new StringBuilder();
+	    	        mailContent.append("<html><body>");
+	    	        mailContent.append("<p>Hi Sir/Madam,</p>");
+	    	        mailContent.append("<p>You have been assigned the following PR(s):</p>");
+	    	        mailContent.append(prListHtml.toString());
+	    	        mailContent.append("<p>Please login using the link below to View assigned PR:</p>");
+	    	        mailContent.append("<p><a href='https://portal.alkylamines.com/'>https://portal.alkylamines.com/</a></p>");
+	    	        mailContent.append("<br><br>Regards,<br/>Team Alkyl");
+	    	        mailContent.append("</body></html>");
+	    	        
+	    	        mailDto.setMailContent(mailContent.toString());
+	    			List<String> recipientList = new ArrayList<>();
+	    			recipientList.add(to);
+	    			mailDto.setRecipientList(recipientList);
+//	    			List<String> CcList = new ArrayList<>();
+//	    			CcList.add(enquiry.getEnquiry().getCreatedBy().getEmail());
+	    		//	CcList.add(ib.getBidder().getEnquiry().getCreatedBy().getEmail());
+	    		//	mailDto.setCcList(CcList);
+	    			
+	    			mailService.sendEmail(mailDto,true);
+	    			
+	    		} catch (Exception e) {
+	    			log.info("ERROR",e.getMessage());
+	    		}
+	    }
+	}
+	
+	
+	@Override
+	@Transactional(propagation=Propagation.REQUIRED)
+	public boolean updatePRLineStatusAsperSAP(Long PRID) {
+     long result=0;
+		
+     
+     PRDto prDto=prService.findDto("getPRByPRID", AbstractContextServiceImpl.getParamMap("prId", PRID));
+     
+     
+  // Create a trust manager that does not validate certificate chains
+		TrustManager[] trustAllCerts = new TrustManager[] { new X509TrustManager() {
+			public java.security.cert.X509Certificate[] getAcceptedIssuers() {
+				return null;
+			}
+
+			public void checkClientTrusted(X509Certificate[] certs, String authType) {
+			}
+
+			public void checkServerTrusted(X509Certificate[] certs, String authType) {
+			}
+		} };
+
+		// Install the all-trusting trust manager
+		SSLContext sc = null;
+		try {
+			sc = SSLContext.getInstance("SSL");
+		} catch (NoSuchAlgorithmException e1) {
+			// TODO Auto-generated catch block
+			e1.printStackTrace();
+		}
+		try {
+			sc.init(null, trustAllCerts, new java.security.SecureRandom());
+		} catch (KeyManagementException e1) {
+			// TODO Auto-generated catch block
+			e1.printStackTrace();
+		}
+		HttpsURLConnection.setDefaultSSLSocketFactory(sc.getSocketFactory());
+
+		// Create all-trusting host name verifier
+		HostnameVerifier allHostsValid = new HostnameVerifier() {
+			public boolean verify(String hostname, SSLSession session) {
+				return true;
+			}
+		};
+
+		// Install the all-trusting host verifier
+		HttpsURLConnection.setDefaultHostnameVerifier(allHostsValid);
+		
+		
+		
+	//	String url="https://172.18.2.29:44300/sap/bc/yweb03_WS_67?sap-client=100&PR_NO="+prDto.getPrNumber();
+		String url="https://172.18.2.36:44300/sap/bc/yweb03_WS_67?sap-client=100&PR_NO="+prDto.getPrNumber();
+	
+		System.out.println(url);
+
+		URLConnection request = null;
+		
+		Map<String, Object> params = new HashMap<String, Object>();
+		
+		try {
+//			URL u = new URL(url);
+			URL u = new URL(url.replace(" ","%20"));
+			request = u.openConnection();
+			request.connect();
+			BufferedReader br = new BufferedReader(new InputStreamReader(request.getInputStream()));
+			StringBuilder sb = new StringBuilder();
+			String line;
+			while ((line = br.readLine()) != null) {
+				sb.append(line + "\n");
+			}
+			System.out.println(sb);
+			br.close();
+
+			//JSONObject obj = new JSONObject(sb.toString());
+			JSONArray obj=new JSONArray(sb.toString());
+			//System.out.println(headerArray);
+			
+		//	JSONObject obj = new JSONObject(sb.toString());
+			System.out.println(obj);
+			 
+			 ObjectMapper mapper = new ObjectMapper();
+				mapper.configure(DeserializationFeature.ACCEPT_SINGLE_VALUE_AS_ARRAY, true);
+				mapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+			 
+//				 PRDto[] dto = mapper.readValue(obj.toString(), PRDto[].class);
+				PRLineStatusUpdateDto[] dto = mapper.readValue(obj.toString(), PRLineStatusUpdateDto[].class);
+				 List<PRLineDto> prLineList1 = new ArrayList<>();
+				 
+//			 for(PRDto dtos:dto){
+//				 
+//				 prLineList1= dtos.getPrLines();
+//			
+//               }
+			 
+              for(PRLineStatusUpdateDto prline:dto) {
+				params.put("prNumber", prDto.getPrNumber());
+				params.put("lineNo", prline.getPrLineNumber());
+				PRLineDto prLineDto= findDto("getPRLineByPRANDLINE",params);
+				if(prLineDto!=null){
+				HashMap<String, Object> prLineMap=new HashMap<>();
+				prLineMap.put("sapStatus", prline.getSapStatus());
+				
+				result=updateByJpql(prLineMap, AbstractContextServiceImpl.getParamMap("prLineId", prLineDto.getPrLineId()));
+				}
+			
+			 }
+			 
+			
+
+		} catch (MalformedURLException ex) {
+			ex.printStackTrace();
+		} catch (IOException ex) {
+			ex.printStackTrace();
+		} finally {
+			if (request != null) {
+				try {
+					((HttpURLConnection) request).disconnect();
+				} catch (Exception ex) {
+					ex.printStackTrace();
+				}
+			}
+
+		}
+			if(result>0){
+				return true;
+			}
+			return false;
+		}
 
 }

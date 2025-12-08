@@ -14,10 +14,20 @@ import javax.xml.bind.annotation.XmlType;
     "validitydateto",
     "incoterms",
     "incodescription",
+    "paymentterms",
     "quotationrefno",
     "quotationrefdate",
     "rfqno",
-    "rfqline"
+    "freightvalue",
+    "pckgfwdvalue",
+    "otherchargesvalue",
+    "freightcondition",
+    "pckgfwdcondition",
+    "otherchargescondition",
+    "rfqline",
+    
+    
+    
    
 })
 public class ZQCFVENDOR_Type {
@@ -31,14 +41,29 @@ public class ZQCFVENDOR_Type {
 	    protected String incoterms;
 	    @XmlElement(name = "INCODESCRIPTION", required = true)
 	    protected String incodescription;
+	    @XmlElement(name = "PAYMENTTERMS", required = true)
+	    protected String paymentterms;
 	    @XmlElement(name = "QUOTATIONREFNO", required = true)
 	    protected String quotationrefno;
 	    @XmlElement(name = "QUOTATIONREFDATE", required = true)
 	    protected String quotationrefdate;
 	    @XmlElement(name = "RFQNO", required = true)
 	    protected String rfqno;
+	    @XmlElement(name = "FREIGHTVALUE", required = true)
+	    protected String freightvalue;
+	    @XmlElement(name = "FREIGHTCONDITION", required = true)
+	    protected String freightcondition;
+	    @XmlElement(name = "PCKGFWDVALUE", required = true)
+	    protected String pckgfwdvalue;
+	    @XmlElement(name = "PCKGFWDCONDITION", required = true)
+	    protected String pckgfwdcondition;
+	    @XmlElement(name = "OTHERCHARGESVALUE", required = true)
+	    protected String otherchargesvalue;
+	    @XmlElement(name = "OTHERCHARGESCONDITION", required = true)
+	    protected String otherchargescondition;
 	 @XmlElement(name = "RFQLINE", required = true)
 	    protected List<ZQCFRFQLINE_Type> rfqline;
+	   
 	
 
 	public String getVendorname() {
@@ -84,6 +109,16 @@ public class ZQCFVENDOR_Type {
 		this.incodescription = incodescription;
 	}
 
+	
+	
+	public String getPaymentterms() {
+		return paymentterms;
+	}
+
+	public void setPaymentterms(String paymentterms) {
+		this.paymentterms = paymentterms;
+	}
+
 	public String getQuotationrefno() {
 		return quotationrefno;
 	}
@@ -116,6 +151,54 @@ public class ZQCFVENDOR_Type {
 
 	public void setRfqline(List<ZQCFRFQLINE_Type> rfqline) {
 		this.rfqline = rfqline;
+	}
+
+	public String getFreightvalue() {
+		return freightvalue;
+	}
+
+	public void setFreightvalue(String freightvalue) {
+		this.freightvalue = freightvalue;
+	}
+
+	public String getPckgfwdvalue() {
+		return pckgfwdvalue;
+	}
+
+	public void setPckgfwdvalue(String pckgfwdvalue) {
+		this.pckgfwdvalue = pckgfwdvalue;
+	}
+
+	public String getOtherchargesvalue() {
+		return otherchargesvalue;
+	}
+
+	public void setOtherchargesvalue(String otherchargesvalue) {
+		this.otherchargesvalue = otherchargesvalue;
+	}
+
+	public String getFreightcondition() {
+		return freightcondition;
+	}
+
+	public void setFreightcondition(String freightcondition) {
+		this.freightcondition = freightcondition;
+	}
+
+	public String getPckgfwdcondition() {
+		return pckgfwdcondition;
+	}
+
+	public void setPckgfwdcondition(String pckgfwdcondition) {
+		this.pckgfwdcondition = pckgfwdcondition;
+	}
+
+	public String getOtherchargescondition() {
+		return otherchargescondition;
+	}
+
+	public void setOtherchargescondition(String otherchargescondition) {
+		this.otherchargescondition = otherchargescondition;
 	}
 
 

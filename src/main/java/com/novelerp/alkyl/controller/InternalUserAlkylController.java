@@ -108,6 +108,7 @@ public class InternalUserAlkylController {
 		CustomResponseDto response= new CustomResponseDto();
 		Map<String,String> plantList =refListService.getReferenceListMap(CoreReferenceConstants.PlANT);
 		Map<String,String> costCenterList =refListService.getReferenceListMap(CoreReferenceConstants.COST_CENTER);
+		Map<String,String> headerList =refListService.getReferenceListMap(CoreReferenceConstants.SSN_APPROVER_HEAD_LIST);
 		List<RoleDto> roleList=roleService.findDtos("getRolesForNewUser", null);
 		RoleDto role=contextService.getDefaultRole();
 		List<UserRolesDto> userRolesList=null;
@@ -122,6 +123,7 @@ public class InternalUserAlkylController {
 		response.addObject("roleList", roleList);
 		response.addObject("userRolesList", userRolesList);
 		response.addObject("internalUserList", internalUserList);
+		response.addObject("headerList", headerList);
 		return  response;
 	}
 	

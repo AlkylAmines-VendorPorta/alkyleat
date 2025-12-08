@@ -32,6 +32,7 @@ implements AdvancePaymentDao{
 		StringBuilder jpql = new StringBuilder(" SELECT A FROM AdvancePayment A ")
 				.append(" LEFT JOIN FETCH A.createdBy B ")
 				.append(" INNER JOIN FETCH A.partner C ")
+				.append(" LEFT JOIN FETCH B.userDetails D ")
 			//	.append(" LEFT JOIN FETCH A.poAtt C ")
 				.append(" WHERE A.isActive = 'Y' and A.documentNumber=:docNumber ");
 		return jpql.toString();
@@ -58,6 +59,7 @@ implements AdvancePaymentDao{
 		StringBuilder jpql = new StringBuilder(" SELECT A FROM AdvancePayment A ")
 				.append(" LEFT JOIN FETCH A.createdBy B ")
 				.append(" LEFT JOIN FETCH A.partner C ")
+				.append(" LEFT JOIN FETCH B.userDetails D ")
 			//	.append(" LEFT JOIN FETCH A.poAtt C ")
 				.append(" WHERE A.isActive = 'Y' and A.status IN (:status)");
 		return jpql.toString();
@@ -120,6 +122,7 @@ implements AdvancePaymentDao{
 		StringBuilder jpql = new StringBuilder(" SELECT A FROM AdvancePayment A ")
 				.append(" LEFT JOIN FETCH A.createdBy B ")
 				.append(" INNER JOIN FETCH A.partner C ")
+				.append(" LEFT JOIN FETCH B.userDetails D ")
 			//	.append(" LEFT JOIN FETCH A.poAtt C ")
 				.append(" WHERE A.isActive = 'Y' and A.vendorCode=:vendorCode ");
 		return jpql.toString();

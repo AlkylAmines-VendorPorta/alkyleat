@@ -1,7 +1,12 @@
 package com.novelerp.alkyl.controller;
 
+import java.io.BufferedOutputStream;
 import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.MalformedURLException;
@@ -11,10 +16,13 @@ import java.security.KeyManagementException;
 import java.security.NoSuchAlgorithmException;
 import java.security.cert.X509Certificate;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
 
 import javax.net.ssl.HostnameVerifier;
 import javax.net.ssl.HttpsURLConnection;
@@ -23,6 +31,15 @@ import javax.net.ssl.SSLSession;
 import javax.net.ssl.TrustManager;
 import javax.net.ssl.X509TrustManager;
 
+import org.apache.http.HttpEntity;
+import org.apache.http.client.methods.CloseableHttpResponse;
+import org.apache.http.client.methods.HttpPost;
+import org.apache.http.entity.mime.HttpMultipartMode;
+import org.apache.http.entity.mime.MultipartEntityBuilder;
+import org.apache.http.entity.mime.content.FileBody;
+import org.apache.http.impl.client.CloseableHttpClient;
+import org.apache.http.impl.client.HttpClients;
+import org.apache.http.util.EntityUtils;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.slf4j.Logger;
@@ -56,6 +73,7 @@ import com.novelerp.alkyl.service.PRAttachmentService;
 import com.novelerp.alkyl.service.PRLineService;
 import com.novelerp.alkyl.service.PRService;
 import com.novelerp.alkyl.validator.PRValidator;
+import com.novelerp.appbase.master.dto.AttachmentDto;
 import com.novelerp.appbase.master.service.ReferenceListService;
 import com.novelerp.appbase.util.AppBaseConstant;
 import com.novelerp.appcontext.dto.BPartnerDto;
@@ -276,154 +294,158 @@ public class PRController {
 	
 @PostMapping(value = "/savePRfromWebservice/{prNo}")
 	
-	public @ResponseBody CustomResponseDto savePRfromWebservice(@PathVariable("prNo") String prNo) {
-		CustomResponseDto resp = new CustomResponseDto();
+public @ResponseBody CustomResponseDto savePRfromWebservice(@PathVariable("prNo") String prNo) {
+	CustomResponseDto resp = new CustomResponseDto();
 
-		Map<String, Object> params = new HashMap<String, Object>();
-		
-		params.put("prNo", prNo);
-		
-		PRDto prdto=prService.findDto("getPlainPRByPRNumber", AbstractContextServiceImpl.getParamMap("prNo", prNo));
-		if(prdto!=null){
-			return new CustomResponseDto(false,"PR already exist");
-		}
+	Map<String, Object> params = new HashMap<String, Object>();
+	
+	params.put("prNo", prNo);
+	
+	PRDto oldPrdto=prService.findDto("getPlainPRByPRNumber", AbstractContextServiceImpl.getParamMap("prNo", prNo));
+	if(oldPrdto!=null && !oldPrdto.getStatus().equals("ACPT") && !oldPrdto.getStatus().equals("REL")  && !oldPrdto.getStatus().equals("CREATED")){
+		return new CustomResponseDto(false,"PR already exist");
+	}
 
-		if (contextService != null && contextService.getDefaultRole() != null
-				&& !CommonUtil.isStringEmpty(contextService.getDefaultRole().getValue())) {
+	if (contextService != null && contextService.getDefaultRole() != null
+			&& !CommonUtil.isStringEmpty(contextService.getDefaultRole().getValue())) {
 
-					// Create a trust manager that does not validate certificate chains
-					TrustManager[] trustAllCerts = new TrustManager[] { new X509TrustManager() {
-						public java.security.cert.X509Certificate[] getAcceptedIssuers() {
-							return null;
-						}
-
-						public void checkClientTrusted(X509Certificate[] certs, String authType) {
-						}
-
-						public void checkServerTrusted(X509Certificate[] certs, String authType) {
-						}
-					} };
-
-					// Install the all-trusting trust manager
-					SSLContext sc = null;
-					try {
-						sc = SSLContext.getInstance("SSL");
-					} catch (NoSuchAlgorithmException e1) {
-						// TODO Auto-generated catch block
-						e1.printStackTrace();
+				// Create a trust manager that does not validate certificate chains
+				TrustManager[] trustAllCerts = new TrustManager[] { new X509TrustManager() {
+					public java.security.cert.X509Certificate[] getAcceptedIssuers() {
+						return null;
 					}
-					try {
-						sc.init(null, trustAllCerts, new java.security.SecureRandom());
-					} catch (KeyManagementException e1) {
-						// TODO Auto-generated catch block
-						e1.printStackTrace();
+
+					public void checkClientTrusted(X509Certificate[] certs, String authType) {
 					}
-					HttpsURLConnection.setDefaultSSLSocketFactory(sc.getSocketFactory());
 
-					// Create all-trusting host name verifier
-					HostnameVerifier allHostsValid = new HostnameVerifier() {
-						public boolean verify(String hostname, SSLSession session) {
-							return true;
-						}
-					};
+					public void checkServerTrusted(X509Certificate[] certs, String authType) {
+					}
+				} };
 
-					// Install the all-trusting host verifier
-					HttpsURLConnection.setDefaultHostnameVerifier(allHostsValid);
+				// Install the all-trusting trust manager
+				SSLContext sc = null;
+				try {
+					sc = SSLContext.getInstance("SSL");
+				} catch (NoSuchAlgorithmException e1) {
+					// TODO Auto-generated catch block
+					e1.printStackTrace();
+				}
+				try {
+					sc.init(null, trustAllCerts, new java.security.SecureRandom());
+				} catch (KeyManagementException e1) {
+					// TODO Auto-generated catch block
+					e1.printStackTrace();
+				}
+				HttpsURLConnection.setDefaultSSLSocketFactory(sc.getSocketFactory());
 
+				// Create all-trusting host name verifier
+				HostnameVerifier allHostsValid = new HostnameVerifier() {
+					public boolean verify(String hostname, SSLSession session) {
+						return true;
+					}
+				};
+
+				// Install the all-trusting host verifier
+				HttpsURLConnection.setDefaultHostnameVerifier(allHostsValid);
+
+			
+				//String url="https://172.18.2.29:44300/sap/bc/yweb03_WS_50?sap-client=100&PR_NO="+prNo;
+				String url="https://172.18.2.36:44300/sap/bc/yweb03_WS_50?sap-client=100&PR_NO="+prNo;
 				
-					String url="https://172.18.2.29:44300/sap/bc/yweb03_WS_50?sap-client=100&PR_NO="+prNo;
-				//	String url="https://172.18.2.36:44300/sap/bc/yweb03_WS_50?sap-client=100&PR_NO="+prNo;
-				
-					System.out.println(url);
+			//	String attachmenturl="https://172.18.2.29:44300/sap/bc/yweb03_WS_53?sap-client=100&PR_NO="+prNo;
+			
+				System.out.println(url);
 
-					URLConnection request = null;
-					try {
-						URL u = new URL(url);
-						request = u.openConnection();
-						request.connect();
-						BufferedReader br = new BufferedReader(new InputStreamReader(request.getInputStream()));
-						StringBuilder sb = new StringBuilder();
-						String line;
-						while ((line = br.readLine()) != null) {
-							sb.append(line + "\n");
-						}
-						System.out.println(sb);
-						br.close();
+				URLConnection request = null;
+				try {
+					//ZIPDownloader(prNo) ;
+					//savePRAttachment(prNo);
+					URL u1 = new URL(url);
+					request = u1.openConnection();
+					request.connect();
+					BufferedReader br1 = new BufferedReader(new InputStreamReader(request.getInputStream()));
+					StringBuilder sb1 = new StringBuilder();
+					String line;
+					while ((line = br1.readLine()) != null) {
+						sb1.append(line + "\n");
+					}
+					System.out.println(sb1);
+					br1.close();
 
-						JSONObject obj = new JSONObject(sb.toString());
-						System.out.println(obj);
-//						String Message = obj.getString("message");
-//						
-//						if (Message.equals("PO not yet released")) {
-//
-//							resp.setMessage("PO not yet released");
-//							resp.setSuccess(false);
-//
-//						} else if (Message.equals("PO NOT FOUND,PLS CHECK PO NO..")) {
-//							resp.setMessage("PO NOT FOUND,PLS CHECK PO NO..");
-//							resp.setSuccess(false);
-//						}
+					JSONObject obj = new JSONObject(sb1.toString());
+					System.out.println(obj);
+//					String Message = obj.getString("message");
+					String Message = obj.optString("message");
+					
+					if (Message.equals("PR not released")) {
+
+						resp.setMessage("PR not released");
+						resp.setSuccess(false);
+
+					} 
+					else if (Message.equals("PR not found")) {
+						resp.setMessage("PR NOT FOUND");
+						resp.setSuccess(false);
+					}
+					
+
+					else {
 						
-
-//						else {
-							// JSONObject headerArray = (JSONObject) obj.getJSONArray("HEADER").get(0);
-							// JSONArray headerArray=obj.getJSONArray("HEADER");
-							
-							String role = null;
-							if (contextService != null && contextService.getDefaultRole() != null
-									&& !CommonUtil.isStringEmpty(contextService.getDefaultRole().getValue())) {
-								role = contextService.getDefaultRole().getValue();
-							}
-							
-							//JSONObject headerArray = obj.getJSONObject("HEADER");
-							
-								ObjectMapper mapper = new ObjectMapper();
-								mapper.configure(DeserializationFeature.ACCEPT_SINGLE_VALUE_AS_ARRAY, true);
-								mapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
-
-								 PRDto[] dto = mapper.readValue(obj.toString(), PRDto[].class);
-								// PRDto[] dto = mapper.readValue(headerArray.toString(), PRDto[].class);
-								 //PurchaseOrderDto[] dto = mapper.readValue(headerArray.toString(), PurchaseOrderDto[].class);
-								boolean isPRCreated = false;								
-								for (PRDto dtos : dto) {
-								//	dtos.setStatus("REL");
-									isPRCreated = prComponent.createPRFromSAP(dtos);
-								}
-								
-								if(isPRCreated) {
-									resp.setMessage("PR Fetched SucessFully");
-									resp.setSuccess(true);
-								}else {
-									resp.setMessage("PR Fetched Failed");
-									resp.setSuccess(false);
-								}
-								
-									
-								
-						//}
-					} catch (MalformedURLException ex) {
-						ex.printStackTrace();
-					} catch (IOException ex) {
-						ex.printStackTrace();
-					} finally {
-						if (request != null) {
-							try {
-								((HttpURLConnection) request).disconnect();
-							} catch (Exception ex) {
-								ex.printStackTrace();
-							}
+						String role = null;
+						if (contextService != null && contextService.getDefaultRole() != null
+								&& !CommonUtil.isStringEmpty(contextService.getDefaultRole().getValue())) {
+							role = contextService.getDefaultRole().getValue();
 						}
+						
+						//JSONObject headerArray = obj.getJSONObject("HEADER");
+						
+							ObjectMapper mapper = new ObjectMapper();
+							mapper.configure(DeserializationFeature.ACCEPT_SINGLE_VALUE_AS_ARRAY, true);
+							mapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
 
+							 PRDto[] dto = mapper.readValue(obj.toString(), PRDto[].class);
+							// PRDto[] dto = mapper.readValue(headerArray.toString(), PRDto[].class);
+							 //PurchaseOrderDto[] dto = mapper.readValue(headerArray.toString(), PurchaseOrderDto[].class);
+							boolean isPRCreated = false;								
+							for (PRDto dtos : dto) {
+							
+								isPRCreated = prComponent.createPRFromSAP(dtos);
+							}
+							
+							if(isPRCreated) {
+								resp.setMessage("PR Fetched SucessFully");
+								resp.setSuccess(true);
+							}else {
+								resp.setMessage("PR Fetched Failed");
+								resp.setSuccess(false);
+							}
+							
+								
+							
 					}
+				} catch (MalformedURLException ex) {
+					ex.printStackTrace();
+				} catch (IOException ex) {
+					ex.printStackTrace();
+				} finally {
+					if (request != null) {
+						try {
+							((HttpURLConnection) request).disconnect();
+						} catch (Exception ex) {
+							ex.printStackTrace();
+						}
+					}
+
+				}
 
 /*				}*/
 
-		//	}
+	//	}
 
-		}
-		return resp;
+	}
+	return resp;
 
-	}	
+}	
 
 	
 	@PostMapping(value="/getPR")
@@ -524,10 +546,42 @@ public class PRController {
 		return respDto;
 	}
 	
+//	@PostMapping(value="/updatePRApprove")
+//	public @ResponseBody CustomResponseDto updatePRApprove(@RequestBody PRDto prDto){
+//		CustomResponseDto respDto = null;
+//		try {
+//			Errors errors = new Errors();
+//			prValidator.validateApprove(prDto, errors);
+//			
+//			if(errors.getErrorCount()>0){
+//				respDto=new CustomResponseDto(false, errors.getErrorString());
+//				return respDto;
+//			}
+//			prDto.setApprovedBy(contextService.getUser());
+//			prDto=prService.updatePRApprove(prDto);
+//			if(prDto.getResponse().isHasError()){
+//				return new CustomResponseDto(false,"Failed to Update Record");
+//			}
+//			respDto=new CustomResponseDto(true,"Approved");
+//			respDto.addObject("prDto", prDto);			
+//		} catch (Exception e) {
+//			log.info("ERROR",e);
+//			return new CustomResponseDto(false,e.getMessage());
+//		}
+//		return respDto;
+//	}
+	
 	@PostMapping(value="/updatePRApprove")
 	public @ResponseBody CustomResponseDto updatePRApprove(@RequestBody PRDto prDto){
 		CustomResponseDto respDto = null;
 		try {
+			
+			String role =null;
+			if(contextService!=null && contextService.getDefaultRole()!=null 
+					&& !CommonUtil.isStringEmpty(contextService.getDefaultRole().getValue())){
+				role =contextService.getDefaultRole().getValue();
+			}
+			
 			Errors errors = new Errors();
 			prValidator.validateApprove(prDto, errors);
 			
@@ -541,7 +595,12 @@ public class PRController {
 				return new CustomResponseDto(false,"Failed to Update Record");
 			}
 			respDto=new CustomResponseDto(true,"Approved");
-			respDto.addObject("prDto", prDto);			
+			respDto.addObject("prDto", prDto);	
+			
+			
+			if(AppBaseConstant.ROLE_APPROVER_ADMIN.equals(role)){
+				prService.sendMailtoPMforBA(prDto);
+			}
 		} catch (Exception e) {
 			log.info("ERROR",e);
 			return new CustomResponseDto(false,e.getMessage());
@@ -597,9 +656,31 @@ public class PRController {
 	}
 	
 	
+//	@PostMapping(value = "/getPRLinebyPrId/{prId}")
+//	public @ResponseBody CustomResponseDto getPRLinebyPrId(@PathVariable("prId") Long prId){
+//		CustomResponseDto resp = new CustomResponseDto();
+//		
+//		List<PRLineDto> prLine=prComponent.findPRById(prId);
+//		List<ThirdPartyPRApproverDto> emailList=prComponent.findThirdPartyPRId(prId);
+//		List<PRAttachmentDto> prAtt=prComponent.findAttbyPRId(prId);
+//		Map<String, Object> params = new HashMap<String, Object>();
+//		List<UserDto> internalUserList=userService.findDtos("getAllInternalUser", params);
+//		resp.addObject("prLine", prLine);
+//		resp.addObject("emailList", emailList);
+//		resp.addObject("attachmentList", prAtt);
+//		resp.addObject("internalUserList", internalUserList);
+//		return resp;
+//	}
+	
 	@PostMapping(value = "/getPRLinebyPrId/{prId}")
 	public @ResponseBody CustomResponseDto getPRLinebyPrId(@PathVariable("prId") Long prId){
 		CustomResponseDto resp = new CustomResponseDto();
+		
+		
+	String role =contextService.getDefaultRole().getValue();
+	if(role.equals(AppBaseConstant.ROLE_BUYER_ADMIN)) {
+		prLineService.updatePRLineStatusAsperSAP(prId);
+	}
 		
 		List<PRLineDto> prLine=prComponent.findPRById(prId);
 		List<ThirdPartyPRApproverDto> emailList=prComponent.findThirdPartyPRId(prId);
@@ -644,11 +725,13 @@ public class PRController {
 		
 		return resp;
 	}
+
 	@PostMapping(value="/getPRLineByFilter")
 	public @ResponseBody CustomResponseDto getPRLineByFilter(@RequestBody PRLineFilterDto prLineDto){
 		CustomResponseDto respDto = null;
 //		List<PRLineDto> prLineList=null;
-		List<PRLineDto> prLineList=null;
+//		List<PRLineDto> prLineList=null;
+		List<PRLineDto> prLineList=new ArrayList<PRLineDto>();
 		Map<String,String> plantList=null;
 		Map<String, String> prStatusList = refListService.getReferenceListMap(CoreReferenceConstants.PR_STATUS);
 		List<UserDto> buyerList=userService.findDtos("getUserListByRole", 
@@ -689,19 +772,46 @@ public class PRController {
 			}
 			
 			if(AppBaseConstant.ROLE_BUYER_ADMIN.equals(role)){
+				
+				Errors errors = new Errors();
+				prValidator.validateprPlant(prLineDto, errors);
+				
+				if(errors.getErrorCount()>0){
+					return respDto=new CustomResponseDto(false, errors.getErrorString());
+				}
 			
 				
 				if(prLineDto.getPrDateFrom()!=null || prLineDto.getPrDateTo()!=null){
-				      prLineList=prLineService.getPRLineListBYFilter(prLineDto);
+					  //List<PRLineDto> prLine=null;
+					  List<PRDto> prList=null;
+					 // prLine=prLineService.getPRLineListBYFilter(prLineDto);
+					  PRReadDto dto=new PRReadDto();
+					  dto.setMultiplePlantList(prLineDto.getMultiplePlantList());
+					  if(prLineDto.getPrDateFrom()!=null && prLineDto.getPrDateTo()==null) {
+					      dto.setPrDateFrom(prLineDto.getPrDateFrom());
+					  }
+					  
+					  if(prLineDto.getPrDateFrom()==null && prLineDto.getPrDateTo()!=null) {
+						  dto.setPrDateTo(prLineDto.getPrDateTo());
+					  }
+					  
+					  if(prLineDto.getPrDateFrom()!=null && prLineDto.getPrDateTo()!=null) {
+						  dto.setPrDateFrom(prLineDto.getPrDateFrom());
+						  dto.setPrDateTo(prLineDto.getPrDateTo());
+					  }
+					  
+					  prList=prService.getPRDetails(dto);
+					  List<PRLineDto> prLineArray=null;
+				      for(PRDto pr:prList) {
+				    	  prLineDto.setPrNoFrom(pr.getPrNumber());
+				    	  prLineArray=prLineService.getPRFromSAPAfterPOCreation(prLineDto);
+				    	  
+				    	  if(prLineArray.size()>0) {
+				    		  prLineList.addAll(prLineArray);
+				    	  }
+				      }
+				      
 				}else {
-					
-					Errors errors = new Errors();
-					prValidator.validateprPlant(prLineDto, errors);
-					
-					if(errors.getErrorCount()>0){
-						return respDto=new CustomResponseDto(false, errors.getErrorString());
-					}
-					
 			      prLineList=prLineService.getPRFromSAPAfterPOCreation(prLineDto);
 				}
 			      
@@ -913,6 +1023,209 @@ public class PRController {
 		return respDto;
 	}
 	
+	
+	//@PostMapping(value = "/savePRAttachmentfromWebservice/{prNo}")
 
+	public @ResponseBody CustomResponseDto savePRAttachment(@PathVariable("prNo") String prNo) {
+
+		 String userHome = System.getProperty("user.home");
+		    String downloadsDir = userHome + File.separator + "Downloads";
+		    String fileName =  prNo + "_" + ".zip";  //  updated extension
+		
+//	String folderPath = "C:/Downloads/"+prNo+"_";
+		    
+		    String folderPath = downloadsDir + File.separator + prNo +"_";
+		    
+		    String zipFilePath = downloadsDir + File.separator + prNo + "_.zip";
+		    String extractDir = downloadsDir + File.separator + prNo + "_";
+
+		    // Extract the ZIP
+		    extractZip(zipFilePath, extractDir);
+
+	String apiUrl = "http://localhost:8443/eat/rest/addAttachment";
+	
+	//File folder = new File(folderPath);
+	
+	File folder = new File(extractDir);
+
+	File[] files = folder.listFiles();
+
+	PRDto prDto=prService.findDto("getPRByPRNumber", AbstractContextServiceImpl.getParamMap("prNo",prNo));
+
+	if (files == null || files.length == 0 || prDto== null) {
+
+	System.out.println("No files/PR found. ");
+
+	return null;
+
+	}
+
+	List<PRAttachmentDto> attachmentList = new ArrayList<PRAttachmentDto>();
+
+	try (CloseableHttpClient httpClient = HttpClients.createDefault()) {
+
+	for (File file : files) {
+
+	if (!file.isFile()) continue;
+
+
+
+	System.out.println("Uploading file: " + file.getName());
+
+	AttachmentDto attachment=new AttachmentDto();
+
+	PRAttachmentDto prAttachmentDto= new PRAttachmentDto();
+
+	HttpPost uploadRequest = new HttpPost(apiUrl);
+
+
+
+	MultipartEntityBuilder builder = MultipartEntityBuilder.create();
+
+	builder.setMode(HttpMultipartMode.BROWSER_COMPATIBLE);
+
+
+
+	FileBody fileBody = new FileBody(file);
+
+	builder.addPart("files", fileBody);
+
+
+
+	HttpEntity multipart = builder.build();
+
+	uploadRequest.setEntity(multipart);
+
+	ObjectMapper mapper = new ObjectMapper();
+	
+	try (CloseableHttpResponse response = httpClient.execute(uploadRequest)) {
+
+	    HttpEntity responseEntity = response.getEntity();
+
+	    if (responseEntity != null) {
+	        String jsonResponse = EntityUtils.toString(responseEntity);  // Converts response to JSON string
+	        System.out.println("Response from server:\n" + jsonResponse);
+	        // Now map JSON to AttachmentDto
+	        attachment = mapper.readValue(jsonResponse, AttachmentDto.class);
+
+	        prAttachmentDto.setAttachment(attachment);
+	        prAttachmentDto.setPr(prDto);
+	        attachmentList.add(prAttachmentDto);
+	    }
+
+	} catch (Exception e) {
+	    e.printStackTrace();
+	}
+
+//	attachment = (AttachmentDto) httpClient.execute(uploadRequest);
+//
+//	prAttachmentDto.setAttachment(attachment);
+//
+//	prAttachmentDto.setPr(prDto);
+//
+//	attachmentList.add(prAttachmentDto);
+
+	}
+
+	prComponent.savePRAtt(attachmentList);
+
+
+
+	} catch (Exception e) {
+
+	e.printStackTrace();
+
+	}
+
+
+
+	return null;
+
+	}
+	
+
+	
+	public static void ZIPDownloader(String prNo)  {
+	      
+		 String attachmentUrl = "https://172.18.2.29:44300/sap/bc/yweb03_WS_53?sap-client=100&PR_NO=" + prNo;
+
+		   String userHome = System.getProperty("user.home");
+		    String downloadsDir = userHome + File.separator + "Downloads";
+		    String fileName =  prNo + "_" + ".zip";  //  updated extension
+		    File outputFile = new File(downloadsDir, fileName);
+
+	        try {
+	            URL url = new URL(attachmentUrl);
+	            URLConnection connection = url.openConnection();
+
+	            // Print the content type
+	            String contentType = connection.getContentType();
+	            System.out.println("Content-Type: " + contentType);
+
+	            if (contentType == null || !contentType.toLowerCase().contains("zip")) {
+	                System.err.println("The file returned is not a ZIP. Check the URL or server response.");
+	                try (BufferedReader reader = new BufferedReader(new InputStreamReader(connection.getInputStream()))) {
+	                    String line;
+	                    while ((line = reader.readLine()) != null) {
+	                        System.out.println(line); // Log response (likely an error or HTML)
+	                    }
+	                }
+	                return;
+	            }
+
+	         // Save as binary ZIP
+	            try (InputStream in = connection.getInputStream();
+	                 FileOutputStream out = new FileOutputStream(outputFile)) {
+
+	                byte[] buffer = new byte[4096];
+	                int bytesRead;
+	                while ((bytesRead = in.read(buffer)) != -1) {
+	                    out.write(buffer, 0, bytesRead);
+	                }
+
+	                System.out.println("ZIP file downloaded to:" + outputFile.getAbsolutePath());
+	            }
+
+	        } catch (IOException e) {
+	            System.err.println("Error downloading ZIP:" + e.getMessage());
+	            e.printStackTrace();
+	        }
+	    }
+	
+	
+	private void extractZip(String zipFilePath, String destDir) {
+	    File dir = new File(destDir);
+	    if (!dir.exists()) dir.mkdirs();
+
+	    try (ZipInputStream zipIn = new ZipInputStream(new FileInputStream(zipFilePath))) {
+	        ZipEntry entry = zipIn.getNextEntry();
+	        while (entry != null) {
+	            String filePath = destDir + File.separator + entry.getName();
+	            if (!entry.isDirectory()) {
+	                extractFile(zipIn, filePath);
+	            } else {
+	                new File(filePath).mkdirs();
+	            }
+	            zipIn.closeEntry();
+	            entry = zipIn.getNextEntry();
+	        }
+	    } catch (IOException e) {
+	        e.printStackTrace();
+	    }
+	}
+	
+
+	
+	  private static void extractFile(ZipInputStream zipIn, String filePath) throws IOException {
+	        try (BufferedOutputStream bos = new BufferedOutputStream(new FileOutputStream(filePath))) {
+	            byte[] bytesIn = new byte[4096];
+	            int read;
+	            while ((read = zipIn.read(bytesIn)) != -1) {
+	                bos.write(bytesIn, 0, read);
+	            }
+	        }
+	    }
+	
+	
 	
 }

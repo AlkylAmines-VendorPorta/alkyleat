@@ -226,7 +226,7 @@ public class ASNLineComponent {
 		
 		
 		List<AdvanceShipmentNoticeLineDto> asnLineList=new ArrayList<>();
-		if(status.equals(AppBaseConstant.ASN_STATUS_103_Posted) || status.equals(AppBaseConstant.ASN_STATUS_GATE_OUT)) {
+		if(status.equals(AppBaseConstant.ASN_STATUS_103_Posted) || status.equals(AppBaseConstant.ASN_STATUS_GATE_OUT) || status.equals(AppBaseConstant.ASN_STATUS_GATE_OUT_105_PENDING)) {
 			 asnLineList = asnLineService.findDtos("getASNLinesByASNId",
 					AbstractContextServiceImpl.getParamMap("asnId", asnId));
 		}
@@ -340,8 +340,8 @@ public class ASNLineComponent {
         HttpsURLConnection.setDefaultHostnameVerifier(allHostsValid);
 
    
-     //   String url="https://172.18.2.36:44300/sap/bc/yweb03_WS_65?sap-client=100&JSON="+json;
-        String url="https://172.18.2.29:44300/sap/bc/yweb03_WS_65?sap-client=100&JSON="+json;
+       String url="https://172.18.2.36:44300/sap/bc/yweb03_WS_65?sap-client=100&JSON="+json;
+      //  String url="https://172.18.2.29:44300/sap/bc/yweb03_WS_65?sap-client=100&JSON="+json;
 		URLConnection request=null;     
 
 	

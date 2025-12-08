@@ -135,7 +135,8 @@ public class SecurityPOController {
 			if (asn != null && asn.getResponse() != null && !asn.getResponse().isHasError()) {
 				CustomResponseDto response = new CustomResponseDto(true,
 						"ASN Marked as Reported" + '\n' + " ASN No is :" + asn.getAdvanceShipmentNoticeNo());
-				response.addObject("status", AppBaseConstant.ASN_STATUS_REPORTED);
+				response.addObject("asnNo",  asn.getAdvanceShipmentNoticeNo());
+				response.addObject("asnId",  asn.getAdvanceShipmentNoticeId());
 				return response;
 			}
 
@@ -188,7 +189,8 @@ public class SecurityPOController {
 				CustomResponseDto response = new CustomResponseDto(true,
 						"ASN Marked as Reported" + '\n' + " ASN No is :" + asn.getAdvanceShipmentNoticeNo());
 				response.addObject("status", AppBaseConstant.ASN_STATUS_REPORTED);
-				
+				response.addObject("asnId", asn.getAdvanceShipmentNoticeId());
+				response.addObject("asnNo", asn.getAdvanceShipmentNoticeNo());
 				return response;
 			}
 			

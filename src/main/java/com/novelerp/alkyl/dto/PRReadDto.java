@@ -23,6 +23,7 @@ public class PRReadDto {
 	private String status;
 	private String buyerCode;
 	private String plant;
+	private String[] multiplePlantList;
 	
 	
 	public Date getLastprDateFrom() {
@@ -100,6 +101,17 @@ public class PRReadDto {
 	public void setPlant(String plant) {
 		this.plant = plant;
 	}
+
+	public String[] getMultiplePlantList() {
+		return multiplePlantList;
+	}
+
+	public void setMultiplePlantList(String[] multiplePlantList) {
+		this.multiplePlantList = multiplePlantList;
+	}
+	
+	
+	
 	
 	
 }

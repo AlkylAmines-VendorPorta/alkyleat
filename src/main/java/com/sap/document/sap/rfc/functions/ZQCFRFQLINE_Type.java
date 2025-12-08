@@ -20,12 +20,18 @@ import javax.xml.bind.annotation.XmlType;
     "prdate",
     "freighttype",
     "freightvalue",
+    "freightcondition",
     "pftype",
     "pfvalue",
+    "pckgfwdcondition",
     "othertype",
     "othervalue",
+    "otherchargescondition",
     "purchasinggroup",
     "enqtype",
+    
+ 
+    
 })
 public class ZQCFRFQLINE_Type {
 	 @XmlElement(name = "MATERIAL", required = true)
@@ -54,18 +60,25 @@ public class ZQCFRFQLINE_Type {
 	    protected String freighttype;
 	 @XmlElement(name = "FREIGHTVALUE", required = true)
 	    protected String freightvalue;
+	 @XmlElement(name = "FREIGHTCONDITION", required = true)
+	    protected String freightcondition;
 	 @XmlElement(name = "PFTYPE", required = true)
 	    protected String pftype;
 	 @XmlElement(name = "PFVALUE", required = true)
 	    protected String pfvalue;
+	    @XmlElement(name = "PCKGFWDCONDITION", required = true)
+	    protected String pckgfwdcondition;
 	 @XmlElement(name = "OTHERTYPE", required = true)
 	    protected String othertype;
 	 @XmlElement(name = "OTHERVALUE", required = true)
 	    protected String othervalue;
+	    @XmlElement(name = "OTHERCHARGESCONDITION", required = true)
+	    protected String otherchargescondition;
 	 @XmlElement(name = "PURCHASINGGROUP", required = true)
 	    protected String purchasinggroup;
 	 @XmlElement(name = "EnqType", required = true)
 	    protected String enqtype;
+	
 	public String getMaterial() {
 		return material;
 	}
@@ -180,6 +193,25 @@ public class ZQCFRFQLINE_Type {
 	public void setEnqtype(String enqtype) {
 		this.enqtype = enqtype;
 	}
+	public String getFreightcondition() {
+		return freightcondition;
+	}
+	public void setFreightcondition(String freightcondition) {
+		this.freightcondition = freightcondition;
+	}
+	public String getPckgfwdcondition() {
+		return pckgfwdcondition;
+	}
+	public void setPckgfwdcondition(String pckgfwdcondition) {
+		this.pckgfwdcondition = pckgfwdcondition;
+	}
+	public String getOtherchargescondition() {
+		return otherchargescondition;
+	}
+	public void setOtherchargescondition(String otherchargescondition) {
+		this.otherchargescondition = otherchargescondition;
+	}
 	 
+	
 	 
 }

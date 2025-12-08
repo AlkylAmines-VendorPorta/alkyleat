@@ -59,6 +59,7 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.stereotype.Controller;
 import org.springframework.util.StreamUtils;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -160,6 +161,9 @@ public class QuotationController {
 	 @Qualifier(AppBaseConstant.FTP_MEDIA_SERVICE_IMPL)
 	    private MediaService mediaService;
 	
+	@Autowired
+	private QCFController qcfController;
+	
 	@PostMapping(value="/saveQuotation")
 	public @ResponseBody CustomResponseDto saveQuotation(@RequestBody QuotationDto quotation){
 		
@@ -209,37 +213,91 @@ public class QuotationController {
 		
 	}
 	
+//	@PostMapping(value="/submitQuotation")
+//	public @ResponseBody CustomResponseDto submitQuotation(@RequestBody QuotationDto quotation){
+//		
+//		try{
+//
+//			Errors errors = new Errors();
+//			quotValidator.validate(quotation, errors);
+//			
+//			if(errors.getErrorCount()>0){
+//				return new CustomResponseDto(false, errors.getErrorString());
+//			}
+//			
+//			quotation.getBidder().setStatus(AppBaseConstant.BIDDER_STATUS_BID_SUBMITED);
+//			quotation=priceBidService.saveQuaotation(quotation);
+//			try {
+//				prComponent.sendMainQuatationSubmition(quotation.getBidder().getBidderId());
+//			} catch (Exception e) {
+//
+//			}
+//			/*BidderDto bidder = quotation.getBidder();
+//			List<PriceBidDto> pbList = priceBidService.submitQuotation(quotation.getQuotations(),bidder.getBidderId());
+//			quotation.setQuotations(pbList);*/
+//			CustomResponseDto resp =new CustomResponseDto(true, "Quotation submit Successfully");
+//			resp.addObject("quotation", quotation);
+//			resp.addObject("enqStatus", AppBaseConstant.BIDDER_STATUS_BID_SUBMITED);
+//			return resp;
+//		}catch (Exception e) {
+//			return new CustomResponseDto(false, e.getMessage());
+//		}
+//		
+//	}
+	
+	
 	@PostMapping(value="/submitQuotation")
-	public @ResponseBody CustomResponseDto submitQuotation(@RequestBody QuotationDto quotation){
-		
-		try{
+	public @ResponseBody CustomResponseDto submitQuotation(@RequestBody QuotationDto quotation) {
+	    try {
+	        Errors errors = new Errors();
+	        quotValidator.validate(quotation, errors);
 
-			Errors errors = new Errors();
-			quotValidator.validate(quotation, errors);
-			
-			if(errors.getErrorCount()>0){
-				return new CustomResponseDto(false, errors.getErrorString());
-			}
-			
-			quotation.getBidder().setStatus(AppBaseConstant.BIDDER_STATUS_BID_SUBMITED);
-			quotation=priceBidService.saveQuaotation(quotation);
-			try {
-				prComponent.sendMainQuatationSubmition(quotation.getBidder().getBidderId());
-			} catch (Exception e) {
+	        if (errors.getErrorCount() > 0) {
+	            return new CustomResponseDto(false, errors.getErrorString());
+	        }
 
-			}
-			/*BidderDto bidder = quotation.getBidder();
-			List<PriceBidDto> pbList = priceBidService.submitQuotation(quotation.getQuotations(),bidder.getBidderId());
-			quotation.setQuotations(pbList);*/
-			CustomResponseDto resp =new CustomResponseDto(true, "Quotation submit Successfully");
-			resp.addObject("quotation", quotation);
-			resp.addObject("enqStatus", AppBaseConstant.BIDDER_STATUS_BID_SUBMITED);
-			return resp;
-		}catch (Exception e) {
-			return new CustomResponseDto(false, e.getMessage());
-		}
-		
+	        // Check if all items in the quotation are marked out of stock
+	        boolean allOutOfStock = quotation.getQuotations()
+	        	    .stream()
+	        	    .allMatch(pb -> "Y".equalsIgnoreCase(pb.getMarkoutofstock()));
+
+	        // Set bidder status based on stock status
+	        if (allOutOfStock) {
+	            quotation.getBidder().setStatus(AppBaseConstant.BIDDER_STATUS_BID_REGRETED);
+	        } else {
+	            quotation.getBidder().setStatus(AppBaseConstant.BIDDER_STATUS_BID_SUBMITED);
+	        }
+
+	        // Save quotation
+	        quotation = priceBidService.saveQuaotation(quotation);
+
+	        try {
+	            if (allOutOfStock) {
+	                // Send regret email
+	                prComponent.sendRegretNotification(quotation.getBidder().getBidderId());
+	            } else {
+	                // Send standard submission notification
+	                prComponent.sendMainQuatationSubmition(quotation.getBidder().getBidderId());
+	            }
+	        } catch (Exception e) {
+	            // Optional: log or handle the notification failure
+	        }
+
+	        // Create response
+	        CustomResponseDto resp = new CustomResponseDto(true,
+	            allOutOfStock ? "All items are out of stock. Regret email sent." : "Quotation submitted successfully.");
+
+	        resp.addObject("quotation", quotation);
+	        resp.addObject("enqStatus", quotation.getBidder().getStatus());
+
+	        return resp;
+
+	    } catch (Exception e) {
+	        return new CustomResponseDto(false, e.getMessage());
+	    }
 	}
+
+	
 	
 //	@PostMapping(value="/approveQuotationold/{enquiryId}")
 //	public @ResponseBody CustomResponseDto approveQuotationold(@PathVariable("enquiryId")Long enquiryId){
@@ -262,34 +320,138 @@ public class QuotationController {
 //	}
 	
 //	@PostMapping(value="/approveQuotation")
-	@RequestMapping(value="/approveQuotation", method = RequestMethod.POST, produces = "application/json")
-	public @ResponseBody CustomResponseDto approveQuotation(@RequestBody QuotationDto quotation){
-		
-		try{
-			Errors errors = new Errors();
-			quotValidator.validateQuotation(quotation, errors);
-			
-			if(errors.getErrorCount()>0){
-				return new CustomResponseDto(false, errors.getErrorString());
-			}
-			
-			
-			quotation=priceBidService.saveQuaotation(quotation);
-			Map<String, Object> whereCls = AbstractContextServiceImpl.getParamMap("bidderId", quotation.getBidder().getBidderId());
-			Map<String, Object> params = AbstractContextServiceImpl.getParamMap("status", AppBaseConstant.BIDDER_STATUS_APPROVED);
-			int result = bidderService.updateByJpql(params, whereCls);
-			if(result>0){
-				CustomResponseDto resp =new CustomResponseDto(true, "Quotation Approved");
-				resp.addObject("enqStatus", AppBaseConstant.BIDDER_STATUS_APPROVED);
-				return resp;
-			}else{
-				return new CustomResponseDto(false, "Error while approving Quotation. Please refresh and try again.");
-			}
-		}catch (Exception e) {
-			return new CustomResponseDto(false, e.getMessage());
-		}
-		
+//	@RequestMapping(value="/approveQuotation", method = RequestMethod.POST, produces = "application/json")
+//	public @ResponseBody CustomResponseDto approveQuotation(@RequestBody QuotationDto quotation){
+//		
+//		try{
+//			Errors errors = new Errors();
+//			quotValidator.validateQuotation(quotation, errors);
+//			
+//			if(errors.getErrorCount()>0){
+//				return new CustomResponseDto(false, errors.getErrorString());
+//			}
+//			
+//			
+//			quotation=priceBidService.saveQuaotation(quotation);
+//			Map<String, Object> whereCls = AbstractContextServiceImpl.getParamMap("bidderId", quotation.getBidder().getBidderId());
+//			Map<String, Object> params = AbstractContextServiceImpl.getParamMap("status", AppBaseConstant.BIDDER_STATUS_APPROVED);
+//			int result = bidderService.updateByJpql(params, whereCls);
+//			if(result>0){
+//				CustomResponseDto resp =new CustomResponseDto(true, "Quotation Approved");
+//				resp.addObject("enqStatus", AppBaseConstant.BIDDER_STATUS_APPROVED);
+//				return resp;
+//			}else{
+//				return new CustomResponseDto(false, "Error while approving Quotation. Please refresh and try again.");
+//			}
+//		}catch (Exception e) {
+//			return new CustomResponseDto(false, e.getMessage());
+//		}
+//		
+//	}
+	
+	
+//	@RequestMapping(value="/approveQuotation", method = RequestMethod.POST, produces = "application/json")
+//	public @ResponseBody CustomResponseDto approveQuotation(@RequestBody QuotationDto quotation){
+//		
+//		try{
+//			Errors errors = new Errors();
+//			quotValidator.validateQuotation(quotation, errors);
+//			
+//			if(errors.getErrorCount()>0){
+//				return new CustomResponseDto(false, errors.getErrorString());
+//			}
+//			
+//			
+//			quotation=priceBidService.saveQuaotation(quotation);
+//			Map<String, Object> whereCls = AbstractContextServiceImpl.getParamMap("bidderId", quotation.getBidder().getBidderId());
+//			Map<String, Object> params = AbstractContextServiceImpl.getParamMap("status", AppBaseConstant.BIDDER_STATUS_APPROVED);
+//			
+//		
+//			
+//			int result = bidderService.updateByJpql(params, whereCls);
+//			CustomResponseDto resp1 = new CustomResponseDto();
+//			if(result>0){
+//				List<BidderDto> bidderList = bidderService.findDtos("getBidderBybidId", whereCls);
+//				
+//				if(bidderList.get(0).getIsrfqnogenerated()==null) {
+//				 ResponseDto getRFQnoFromSAP=qcfController.getRFQnoFromSAP(bidderList);
+//                if(getRFQnoFromSAP.isHasError()) {
+//                	Map<String, Object> parameter = AbstractContextServiceImpl.getParamMap("status", AppBaseConstant.BIDDER_STATUS_APPROVED);
+//                	int result1 = bidderService.updateByJpql(params, whereCls);
+//                	 CustomResponseDto resp = new CustomResponseDto();
+//                	 resp.setSuccess(false);
+//                	 resp.setMessage(getRFQnoFromSAP.getMessage());
+//                	 return resp;
+//                	
+//                	 }
+//				 resp1 =new CustomResponseDto(true, getRFQnoFromSAP.getMessage() +" and Quotation Approved");
+//				
+//				}
+//				else {
+//				   resp1 =new CustomResponseDto(true, "Quotation Approved");
+//				}
+//				
+//				resp1.addObject("enqStatus", AppBaseConstant.BIDDER_STATUS_APPROVED);
+//				return resp1;
+//				
+//			}else{
+//				return new CustomResponseDto(false, "Error while approving Quotation. Please refresh and try again.");
+//			}
+//		}catch (Exception e) {
+//			return new CustomResponseDto(false, e.getMessage());
+//		}
+//		
+//		
+//	}
+	
+	
+	@RequestMapping(value = "/approveQuotation", method = RequestMethod.POST, produces = "application/json")
+	public @ResponseBody CustomResponseDto approveQuotation(@RequestBody QuotationDto quotation) {
+	    try {
+	        Errors errors = new Errors();
+	        quotValidator.validateQuotation(quotation, errors);
+	        if (errors.getErrorCount() > 0) {
+	            return new CustomResponseDto(false, errors.getErrorString());
+	        }
+
+	        Map<String, Object> whereCls = AbstractContextServiceImpl.getParamMap("bidderId", quotation.getBidder().getBidderId());
+	        List<BidderDto> bidderList = bidderService.findDtos("getBidderBybidId", whereCls);
+	        BidderDto bidder = bidderList.get(0);
+
+	        if (bidder.getIsrfqnogenerated() == null) {
+	            ResponseDto rfqResponse = qcfController.getRFQnoFromSAP(bidderList);
+	            if (rfqResponse.isHasError()) {
+	                return new CustomResponseDto(false, rfqResponse.getMessage());
+	            }
+	            quotation = priceBidService.saveQuaotation(quotation);
+	            bidderService.updateByJpql(getStatusParam(), whereCls);
+	            return createResponse(true, "Quotation Approved and " + rfqResponse.getMessage());
+	        }
+
+	        quotation = priceBidService.saveQuaotation(quotation);
+	        int updated = bidderService.updateByJpql(getStatusParam(), whereCls);
+
+	        if (updated > 0 && bidder.getIsrfqnogenerated() != null) {
+	            return createResponse(true, "Quotation Approved");
+	        }
+
+	        return new CustomResponseDto(false, "Error while approving Quotation. Please refresh and try again.");
+
+	    } catch (Exception e) {
+	        return new CustomResponseDto(false, e.getMessage());
+	    }
 	}
+
+	private Map<String, Object> getStatusParam() {
+	    return AbstractContextServiceImpl.getParamMap("status", AppBaseConstant.BIDDER_STATUS_APPROVED);
+	}
+
+	private CustomResponseDto createResponse(boolean success, String message) {
+	    CustomResponseDto resp = new CustomResponseDto(success, message);
+	    resp.addObject("enqStatus", AppBaseConstant.BIDDER_STATUS_APPROVED);
+	    return resp;
+	}
+
 	
 	@PostMapping(value="/rejectQuotation/{enquiryId}/{reason}")
 	public @ResponseBody CustomResponseDto rejectQuotation(@PathVariable("enquiryId")Long enquiryId
@@ -373,6 +535,7 @@ public class QuotationController {
 		param.add(AppBaseConstant.BIDDER_STATUS_REJECTED);
 		param.add(AppBaseConstant.BIDDER_STATUS_BID_SUBMITED);
 		param.add(AppBaseConstant.BIDDER_STATUS_APPROVED);
+		param.add(AppBaseConstant.BIDDER_STATUS_BID_REGRETED);
 		whereCls.put("status",param );
 //		whereCls.put("currentDate",new Date());
 		List<BidderDto> bidderList=bidderService.findDtos("getVendorQuotation", whereCls);
@@ -1160,6 +1323,28 @@ public class QuotationController {
 		
 		
 	}
+	
+	
+	@PostMapping(value = "/deleteEnquiryforBidder/{bidderID}")
+	public @ResponseBody CustomResponseDto deleteEnquiryforBidder(@PathVariable("bidderID") Long bidderID){
+		try{
+		
+			Map<String, Object> param = AbstractContextServiceImpl.getParamMap("isActive", "N");
+			int result = bidderService.updateByJpql(param,AbstractContextServiceImpl.getParamMap("bidderId", bidderID));
+			if(result>0){
+				CustomResponseDto resp =new CustomResponseDto(true, "Bidder Enquiry Deleted");
+				return resp;
+			}else{
+				return new CustomResponseDto(false, "Error while Deleting. Please refresh and try again.");
+			}
+		
+		}catch (Exception e) {
+			return new CustomResponseDto(false, e.getMessage());
+		}
+		
+	}
+	
+
 
 	
 	

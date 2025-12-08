@@ -81,6 +81,7 @@ public class Bidder extends ContextPO{
 	private String totalOtherChargeAmt;
 	private String vendorIncoDescription;
 	private String saprfqno;
+	private String isrfqnogenerated;
 //	private String rfqNo;
 	
 	@Id
@@ -471,6 +472,16 @@ public class Bidder extends ContextPO{
 	}
 	
 	
+	@Column(name = "isrfqnogenerated")
+	public String getIsrfqnogenerated() {
+		return isrfqnogenerated;
+	}
+	public void setIsrfqnogenerated(String isrfqnogenerated) {
+		this.isrfqnogenerated = isrfqnogenerated;
+	}
+	
+	
+
 	
 	
 	

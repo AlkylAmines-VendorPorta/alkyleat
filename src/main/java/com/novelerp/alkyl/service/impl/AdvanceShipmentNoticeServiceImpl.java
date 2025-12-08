@@ -18,6 +18,8 @@ import java.util.List;
 import java.util.Map;
 
 import javax.annotation.PostConstruct;
+import javax.persistence.EntityManager;
+import javax.persistence.PersistenceContext;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -41,6 +43,8 @@ import com.novelerp.alkyl.service.AdvanceShipmentNoticeLineService;
 import com.novelerp.alkyl.service.AdvanceShipmentNoticeService;
 import com.novelerp.alkyl.service.PurchaseOrderLineService;
 import com.novelerp.alkyl.service.SecurityPOHeaderService;
+import com.novelerp.appbase.master.dto.AttachmentDto;
+import com.novelerp.appbase.master.entity.Attachment;
 import com.novelerp.appbase.util.AppBaseConstant;
 import com.novelerp.appcontext.entity.User;
 import com.novelerp.appcontext.service.ContextService;
@@ -85,6 +89,9 @@ public class AdvanceShipmentNoticeServiceImpl extends AbstractContextServiceImpl
 	
 	@Autowired
 	private AdvanceShipmentNoticeService asnService;
+	
+	@PersistenceContext
+    private EntityManager entityManager;
 	
 	@PostConstruct
 	public void init(){
@@ -228,7 +235,13 @@ public class AdvanceShipmentNoticeServiceImpl extends AbstractContextServiceImpl
 //			AdvanceShipmentNoticeDto newasn=asnService.findDto("getASNByASNNoforCommercial", AbstractContextServiceImpl.getParamMap("advanceShipmentNoticeNo", asn.getAdvanceShipmentNoticeNo()));
 			
 	//		AdvanceShipmentNoticeLineDto asnLine=asn.getAsnLineList().get(0);
-			Map<String , Object> parameter = AbstractContextServiceImpl.getParamMap("status", AppBaseConstant.ASN_STATUS_GATE_IN);
+//			Map<String , Object> parameter = AbstractContextServiceImpl.getParamMap("status", AppBaseConstant.ASN_STATUS_GATE_IN);
+			Map<String , Object> parameter = new HashMap<String, Object>();
+			if(asn.getStatus().equals(AppBaseConstant.ASN_STATUS_GATE_OUT_103_PENDING)) {
+				parameter.put("status", AppBaseConstant.ASN_STATUS_GATE_OUT_103_PENDING);
+			}else {
+			    parameter.put("status", AppBaseConstant.ASN_STATUS_GATE_IN);
+			}
 			parameter.put("invoiceNo", asn.getInvoiceNo());
 			parameter.put("invoiceDate", asn.getInvoiceDate());
 			parameter.put("transporterNo", asn.getTransporterNo());
@@ -245,7 +258,18 @@ public class AdvanceShipmentNoticeServiceImpl extends AbstractContextServiceImpl
 			parameter.put("serviceFromDate", asn.getServiceFromDate());
 			parameter.put("serviceToDate", asn.getServiceToDate());
 			parameter.put("serviceLocation", asn.getServiceLocation());
+			parameter.put("goodsRecipient", asn.getGoodsRecipient());
+			parameter.put("unLoadingPoint", asn.getUnLoadingPoint());
+			parameter.put("text", asn.getText());
 			
+			
+			if(asn.getInvoice()!=null) {
+			  AttachmentDto invoiceDto = asn.getInvoice();
+			  Attachment invoiceEntity = entityManager.getReference(Attachment.class, invoiceDto.getAttachmentId());
+			  parameter.put("invoice", invoiceEntity);
+			}else {
+				 parameter.put("invoice", null);
+			}
 			
 			int Asnresult = asnService.updateByJpql(parameter,AbstractContextServiceImpl.getParamMap("advanceShipmentNoticeId", asn.getAdvanceShipmentNoticeId()));
 //			return null ;
@@ -488,9 +512,21 @@ public class AdvanceShipmentNoticeServiceImpl extends AbstractContextServiceImpl
 	
 	//--------------------------------------------------- with WS----------------------------------------------------------
 	@Override
+	@Transactional(propagation=Propagation.REQUIRED)
 	public boolean updateNewASNGateOutStatus(Long asnId) {
-		
 		return advanceShipmentNoticeDao.updateASNGateOutStatus(asnId);
+	}
+	
+//	@Override
+//	public boolean updateNewASNGateOutStatus(Long asnId) {
+//		return advanceShipmentNoticeDao.updateASNGateOutStatus(asnId);
+//	}
+	
+	
+	@Override
+	@Transactional(propagation=Propagation.REQUIRED)
+	public boolean updateNewASNClosedStatusforUtility(Long asnId) {
+		return advanceShipmentNoticeDao.updateASNClosedStatusforUtility(asnId);
 	}
 
 	@Override
@@ -944,6 +980,10 @@ public class AdvanceShipmentNoticeServiceImpl extends AbstractContextServiceImpl
 		return params;
 	}
 
-
+	@Override
+	public List<AdvanceShipmentNoticeDto> getASNForProcessing() {
+		// TODO Auto-generated method stub
+		return findDtosByQuery(advanceShipmentNoticeDao.getASNListForProcessing(),null);
+	}
 
 }

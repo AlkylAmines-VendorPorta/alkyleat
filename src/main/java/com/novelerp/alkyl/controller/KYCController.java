@@ -90,24 +90,13 @@ public class KYCController {
 	@PostMapping(value="/getKYCDetails/{partnerId}")
 	public @ResponseBody CustomResponseDto getKYCDetails(@PathVariable("partnerId")Long partnerId){
 		
-		
-		
-		
 		CustomResponseDto resp = new CustomResponseDto();
 		String role =contextService.getDefaultRole().getValue();
 		KYCDto dto = kycService.findDto("getKYCDetailsByPartnerId",AbstractContextServiceImpl.getParamMap("partnerId", partnerId));
+		if(dto!=null) {
 		List<OtherDocumentsDto> odList = odService.findDtos("getOtherDocumentsByKYCId", AbstractContextServiceImpl.getParamMap("kycId", dto.getKycId()));
 		dto.setOtherDocuments(odList);
-		
-		/*added on 09-08-2024*/
-//	
-//		String locationType=AppBaseConstant.LOCATION_TYPE_COMP_ADDR;
-//		
-//		List<Object> orgs=partnerCompanyAddressDao.getregionByLocationandID(locationType,partnerId);
-//		
-//		resp.addObject("companyAddressRegionList", orgs);
-		
-		/*added on 09-08-2024*/
+		}
 		
 		resp.addObject("kycDetails", dto);
 		resp.addObject("role",role);

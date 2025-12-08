@@ -168,7 +168,10 @@ public class AdvanceShipmentNoticeDto extends CommonContextDto {
 	private UserDto ssnApprovedBy;
 	@DateTimeFormat(pattern=DateUtil.DEFAULT_DATE_FORMAT)
 	private Date ssnApprovedDate;
-//	public String ssnApproverId;
+	public String ssnApproverId;
+	private String goodsRecipient;
+	private String unLoadingPoint;
+	private String text;
 	
 	public Date getCreateddate() {
 		return createddate;
@@ -836,47 +839,69 @@ public class AdvanceShipmentNoticeDto extends CommonContextDto {
 		this.ssnApprovedDate = ssnApprovedDate;
 	}
 	
-//	public String getSsnApproverId() {
-//	return ssnApproverId;
-//}
-//public void setSsnApproverId(String ssnApproverId) {
-//	this.ssnApproverId = ssnApproverId;
-//}
-	@Override
-	public String toString() {
-		return "AdvanceShipmentNoticeDto [serviceSheetNo=" + serviceSheetNo + ", advanceShipmentNoticeId="
-				+ advanceShipmentNoticeId + ", advanceShipmentNoticeNo=" + advanceShipmentNoticeNo + ", createddate="
-				+ createddate + ", invoiceNo=" + invoiceNo + ", invoiceDate=" + invoiceDate + ", deliveryNoteDate="
-				+ deliveryNoteDate + ", invoiceNoDate=" + invoiceNoDate + ", lrDate=" + lrDate + ", invoiceAmount="
-				+ invoiceAmount + ", mismatchAmount=" + mismatchAmount + ", deliveryNoteNo=" + deliveryNoteNo
-				+ ", lrNumber=" + lrNumber + ", transporterNo=" + transporterNo + ", vehicalNo=" + vehicalNo
-				+ ", eWayBillNo=" + eWayBillNo + ", grossWeight=" + grossWeight + ", tareWeight=" + tareWeight
-				+ ", numberOfPackages=" + numberOfPackages + ", isCOA=" + isCOA + ", isPackingList=" + isPackingList
-				+ ", typeOfPackingBulk=" + typeOfPackingBulk + ", remarks=" + remarks + ", name=" + name + ", code="
-				+ code + ", description=" + description + ", po=" + po + ", asnLineList=" + asnLineList + ", igst="
-				+ igst + ", sgst=" + sgst + ", cgst=" + cgst + ", tcs=" + tcs + ", freightCharges=" + freightCharges
-				+ ", invoice=" + invoice + ", packingCharges=" + packingCharges + ", basicAmount=" + basicAmount
-				+ ", status=" + status + ", photoIdProofAtt=" + photoIdProofAtt + ", photoIdProof=" + photoIdProof
-				+ ", mobileNumber=" + mobileNumber + ", nameOfDriver=" + nameOfDriver + ", irn=" + irn
-				+ ", loadingUnloadingCharges=" + loadingUnloadingCharges + ", invoiceApplicable=" + invoiceApplicable
-				+ ", grnYear=" + grnYear + ", grnId=" + grnId + ", rejectReason=" + rejectReason + ", issueDate="
-				+ issueDate + ", isGrn=" + isGrn + ", isGateOut=" + isGateOut + ", isQCPassed=" + isQCPassed
-				+ ", isUnload=" + isUnload + ", isGateIn=" + isGateIn + ", isreported=" + isreported
-				+ ", isSafetyPassed=" + isSafetyPassed + ", isOHCPassed=" + isOHCPassed + ", user=" + user + ", pass="
-				+ pass + ", grnDate=" + grnDate + ", gateOutDate=" + gateOutDate + ", qcPassedDate=" + qcPassedDate
-				+ ", unloadDate=" + unloadDate + ", gateInDate=" + gateInDate + ", reportedDate=" + reportedDate
-				+ ", safetyPassedDate=" + safetyPassedDate + ", ohcPassedDate=" + ohcPassedDate + ", baseAmount="
-				+ baseAmount + ", tds=" + tds + ", payable=" + payable + ", withHoldingTax=" + withHoldingTax
-				+ ", miroDescription=" + miroDescription + ", roundOffAmount=" + roundOffAmount + ", roundOffValue="
-				+ roundOffValue + ", cancelReason=" + cancelReason + ", invoiceAmountByUser=" + invoiceAmountByUser
-				+ ", postingDate=" + postingDate + ", date_103=" + date_103 + ", gateinPostedby=" + gateinPostedby
-				+ ", grnPostedby=" + grnPostedby + ", gateinBy=" + gateinBy + ", reportedBy=" + reportedBy
-				+ ", netWeight=" + netWeight + ", closedBy=" + closedBy + ", sap103Id=" + sap103Id + ", sap103Year="
-				+ sap103Year + ", batchNo=" + batchNo + ", createdBy=" + createdBy + ", plant=" + plant + ", doctyp="
-				+ doctyp + ", HEADER=" + HEADER + ", servicePostingDate=" + servicePostingDate + ", serviceFromDate="
-				+ serviceFromDate + ", serviceToDate=" + serviceToDate + ", serviceLocation=" + serviceLocation
-				+ ", ssnApprovedBy=" + ssnApprovedBy + ", ssnApprovedDate=" + ssnApprovedDate + "]";
-	}
+	public String getSsnApproverId() {
+	return ssnApproverId;
+}
+public void setSsnApproverId(String ssnApproverId) {
+	this.ssnApproverId = ssnApproverId;
+}
+
+
+public String getGoodsRecipient() {
+	return goodsRecipient;
+}
+public void setGoodsRecipient(String goodsRecipient) {
+	this.goodsRecipient = goodsRecipient;
+}
+public String getUnLoadingPoint() {
+	return unLoadingPoint;
+}
+public void setUnLoadingPoint(String unLoadingPoint) {
+	this.unLoadingPoint = unLoadingPoint;
+}
+public String getText() {
+	return text;
+}
+public void setText(String text) {
+	this.text = text;
+}
+@Override
+public String toString() {
+	return "AdvanceShipmentNoticeDto [serviceSheetNo=" + serviceSheetNo + ", advanceShipmentNoticeId="
+			+ advanceShipmentNoticeId + ", advanceShipmentNoticeNo=" + advanceShipmentNoticeNo + ", createddate="
+			+ createddate + ", invoiceNo=" + invoiceNo + ", invoiceDate=" + invoiceDate + ", deliveryNoteDate="
+			+ deliveryNoteDate + ", invoiceNoDate=" + invoiceNoDate + ", lrDate=" + lrDate + ", invoiceAmount="
+			+ invoiceAmount + ", mismatchAmount=" + mismatchAmount + ", deliveryNoteNo=" + deliveryNoteNo
+			+ ", lrNumber=" + lrNumber + ", transporterNo=" + transporterNo + ", vehicalNo=" + vehicalNo
+			+ ", eWayBillNo=" + eWayBillNo + ", grossWeight=" + grossWeight + ", tareWeight=" + tareWeight
+			+ ", numberOfPackages=" + numberOfPackages + ", isCOA=" + isCOA + ", isPackingList=" + isPackingList
+			+ ", typeOfPackingBulk=" + typeOfPackingBulk + ", remarks=" + remarks + ", name=" + name + ", code=" + code
+			+ ", description=" + description + ", po=" + po + ", asnLineList=" + asnLineList + ", igst=" + igst
+			+ ", sgst=" + sgst + ", cgst=" + cgst + ", tcs=" + tcs + ", freightCharges=" + freightCharges + ", invoice="
+			+ invoice + ", packingCharges=" + packingCharges + ", basicAmount=" + basicAmount + ", status=" + status
+			+ ", photoIdProofAtt=" + photoIdProofAtt + ", photoIdProof=" + photoIdProof + ", mobileNumber="
+			+ mobileNumber + ", nameOfDriver=" + nameOfDriver + ", irn=" + irn + ", loadingUnloadingCharges="
+			+ loadingUnloadingCharges + ", invoiceApplicable=" + invoiceApplicable + ", grnYear=" + grnYear + ", grnId="
+			+ grnId + ", rejectReason=" + rejectReason + ", issueDate=" + issueDate + ", isGrn=" + isGrn
+			+ ", isGateOut=" + isGateOut + ", isQCPassed=" + isQCPassed + ", isUnload=" + isUnload + ", isGateIn="
+			+ isGateIn + ", isreported=" + isreported + ", isSafetyPassed=" + isSafetyPassed + ", isOHCPassed="
+			+ isOHCPassed + ", user=" + user + ", pass=" + pass + ", grnDate=" + grnDate + ", gateOutDate="
+			+ gateOutDate + ", qcPassedDate=" + qcPassedDate + ", unloadDate=" + unloadDate + ", gateInDate="
+			+ gateInDate + ", reportedDate=" + reportedDate + ", safetyPassedDate=" + safetyPassedDate
+			+ ", ohcPassedDate=" + ohcPassedDate + ", baseAmount=" + baseAmount + ", tds=" + tds + ", payable="
+			+ payable + ", withHoldingTax=" + withHoldingTax + ", miroDescription=" + miroDescription
+			+ ", roundOffAmount=" + roundOffAmount + ", roundOffValue=" + roundOffValue + ", cancelReason="
+			+ cancelReason + ", invoiceAmountByUser=" + invoiceAmountByUser + ", postingDate=" + postingDate
+			+ ", date_103=" + date_103 + ", gateinPostedby=" + gateinPostedby + ", grnPostedby=" + grnPostedby
+			+ ", gateinBy=" + gateinBy + ", reportedBy=" + reportedBy + ", netWeight=" + netWeight + ", closedBy="
+			+ closedBy + ", sap103Id=" + sap103Id + ", sap103Year=" + sap103Year + ", batchNo=" + batchNo
+			+ ", createdBy=" + createdBy + ", plant=" + plant + ", doctyp=" + doctyp + ", HEADER=" + HEADER
+			+ ", servicePostingDate=" + servicePostingDate + ", serviceFromDate=" + serviceFromDate + ", serviceToDate="
+			+ serviceToDate + ", serviceLocation=" + serviceLocation + ", ssnApprovedBy=" + ssnApprovedBy
+			+ ", ssnApprovedDate=" + ssnApprovedDate + ", ssnApproverId=" + ssnApproverId + ", goodsRecipient="
+			+ goodsRecipient + ", unLoadingPoint=" + unLoadingPoint + ", text=" + text + "]";
+}
+
 	
 	
 	

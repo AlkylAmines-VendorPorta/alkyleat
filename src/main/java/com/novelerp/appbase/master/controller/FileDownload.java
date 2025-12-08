@@ -122,6 +122,22 @@ public class FileDownload {
 			  log.error("Attachment record not found....");
 		  }  
 	   }
+
+
+
+	   
+	   
+//	   @GetMapping("/preview/{attachmentId}")
+//	   public void preview(@PathVariable ("attachmentId") Long attachmentId,HttpServletRequest request, HttpServletResponse response) {
+//		  AttachmentDto attachment =  attachmentService.findDto(attachmentId);
+//		  if(attachment!=null){
+//			  mediaService.previewFile(attachment,request,response);
+//		  }else{
+//			  log.error("Attachment record not found....");
+//		  }  
+//	   }
+	   
+	
 	   
 	   @RequestMapping(value="/getFile/{attachmentId}", method=RequestMethod.POST)
 	   public @ResponseBody CustomResponseDto getFile(@PathVariable ("attachmentId") Long attachmentId) {
@@ -220,6 +236,48 @@ public class FileDownload {
 			   attachment.setFileName("Alkyl Vendor Manual.pdf");
 			   attachment.setPath("/PRD/DOCS/UserManual/");
 			   attachment.setIsDocEncrypted("N");
+		   }else{
+			   attachment.setName("Alkyl User Manual.pdf");
+			   attachment.setFileName("Alkyl User Manual.pdf");
+			   attachment.setPath("/PRD/DOCS/UserManual/");
+			   attachment.setIsDocEncrypted("N");
+		   }
+		 
+		  if(attachment!=null){
+			  mediaService.downloadFile(attachment,request,response);
+		  }else{
+			  log.error("Attachment record not found....");
+		  }  
+	   }
+	   
+	   
+	   @GetMapping("/downloadVendorManual/{type}/{fileName}")
+	   public void downloadVendorManual(@PathVariable ("type") String type,@PathVariable ("fileName") String fileName,HttpServletRequest request, HttpServletResponse response) {
+		   AttachmentDto attachment = new AttachmentDto();
+		   if(type.equals("Vendor")){
+			   
+			   if(fileName.equals("quotationSubmission")) {
+			   attachment.setName("Alkyl Vendor Quotation Submission Manual.pdf");
+			   attachment.setFileName("Alkyl Vendor Quotation Submission Manual.pdf");
+			   attachment.setPath("/PRD/DOCS/UserManual/");
+			   attachment.setIsDocEncrypted("N");
+			   }else if(fileName.equals("vendorRegistration")) {
+				   attachment.setName("Alkyl Vendor Registration Manual.pdf");
+				   attachment.setFileName("Alkyl Vendor Registration Manual.pdf");
+				   attachment.setPath("/PRD/DOCS/UserManual/");
+				   attachment.setIsDocEncrypted("N");
+			   }
+			   else if(fileName.equals("earlyPayment")) {
+				   attachment.setName("Alkyl Early Payment Manual.pdf");
+				   attachment.setFileName("Alkyl Early Payment Manual.pdf");
+				   attachment.setPath("/PRD/DOCS/UserManual/");
+				   attachment.setIsDocEncrypted("N");
+			   }else if(fileName.equals("vendorManual")) {
+				   attachment.setName("Alkyl Vendor Manual.pdf");
+				   attachment.setFileName("Alkyl Vendor Manual.pdf");
+				   attachment.setPath("/PRD/DOCS/UserManual/");
+				   attachment.setIsDocEncrypted("N");
+			   }
 		   }else{
 			   attachment.setName("Alkyl User Manual.pdf");
 			   attachment.setFileName("Alkyl User Manual.pdf");

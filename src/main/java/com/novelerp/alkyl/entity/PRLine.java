@@ -66,6 +66,7 @@ public class PRLine extends ContextPO {
 	private String fixedVendorCode;
 	private String desireVendorCode;
 	private String plantDESC;
+	private String sapStatus;
 	
 	@Id
 	@SequenceGenerator(name="t_pr_line_seq", sequenceName="t_pr_line_seq",allocationSize=1)
@@ -331,6 +332,17 @@ public class PRLine extends ContextPO {
 	public void setPlantDESC(String plantDESC) {
 		this.plantDESC = plantDESC;
 	}
+	
+	
+	@Column(name="sapstatus")
+	public String getSapStatus() {
+		return sapStatus;
+	}
+	public void setSapStatus(String sapStatus) {
+		this.sapStatus = sapStatus;
+	}
+	
+	
 	
 	
 	

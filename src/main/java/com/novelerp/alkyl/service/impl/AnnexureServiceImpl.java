@@ -37,21 +37,27 @@ import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.novelerp.alkyl.dao.AnnexureDao;
 import com.novelerp.alkyl.dto.AnnexureDto;
+import com.novelerp.alkyl.dto.EnquiryDto;
+import com.novelerp.alkyl.dto.PRDto;
 import com.novelerp.alkyl.dto.PraposedReasonDto;
 import com.novelerp.alkyl.dto.QCFApproverSAPDto;
 import com.novelerp.alkyl.entity.Annexure;
 import com.novelerp.alkyl.service.AnnexureService;
 import com.novelerp.alkyl.service.PraposedReasonService;
+import com.novelerp.alkyl.service.VendorEnquiryService;
 import com.novelerp.alkyl.service.WinnerSelectionService;
 import com.novelerp.appbase.util.AppBaseConstant;
+import com.novelerp.appcontext.dto.UserDto;
 import com.novelerp.appcontext.entity.User;
 import com.novelerp.appcontext.service.ContextService;
+import com.novelerp.appcontext.service.UserService;
 import com.novelerp.appcontext.service.impl.AbstractContextServiceImpl;
 import com.novelerp.core.dto.CustomResponseDto;
 import com.novelerp.core.dto.MailDto;
 import com.novelerp.core.dto.ResponseDto;
 import com.novelerp.core.service.MailService;
 import com.novelerp.eat.dto.BidderDto;
+import com.novelerp.eat.dto.ItemBidDto;
 import com.novelerp.eat.dto.WinnerSelectionDto;
 import com.novelerp.eat.service.BidderService;
 import com.sap.document.sap.rfc.functions.ZQCFAnnexureClient;
@@ -81,8 +87,14 @@ public class AnnexureServiceImpl extends AbstractContextServiceImpl<Annexure, An
 	private MailService mailService;
 	
 	@Autowired
+	private UserService userService;
+	
+	@Autowired
 	@Qualifier("jwtUserContext")
 	private ContextService contextService;
+	
+	@Autowired
+	private VendorEnquiryService vendorEnquiryService;
 
 	@PostConstruct
 	protected void init() {
@@ -102,9 +114,10 @@ public class AnnexureServiceImpl extends AbstractContextServiceImpl<Annexure, An
 //			throw new RuntimeException("Praposed reason cannot be null");
 //		}
 		
-		if (annexureDto.getWinnerSelectionSet().isEmpty()) {
-			throw new RuntimeException("Praposed Quantity cannot be null");
-		}
+//		if (annexureDto.getWinnerSelectionSet().isEmpty()) {
+//			throw new RuntimeException("Praposed Quantity cannot be null");
+//		}
+		
 		if (annexureDto.getBidder().isEmpty()) {
 			throw new RuntimeException("Bidder split value cannot be null");
 		}
@@ -301,7 +314,7 @@ public class AnnexureServiceImpl extends AbstractContextServiceImpl<Annexure, An
 		params.put("Id", annexureId);		
 		AnnexureDto dto=annexureService.findDto("getAnnexureById", params);
 	    String qcfno=dto.getEnquiry().getQcfNo();
-	    String recepient=dto.getQcf_to_mailid();
+	    String finalapprover=dto.getQcf_to_mailid();
 	    
 	    
 		 // Create a trust manager that does not validate certificate chains
@@ -377,18 +390,29 @@ public class AnnexureServiceImpl extends AbstractContextServiceImpl<Annexure, An
 					String group= dtos.getGroup();
 
 					if(group.equals("G2")) {
-						recipientList.add(dtos.getEmailAddress());						
-		    			
-					}			    		
+						recipientList.add(dtos.getEmailAddress());	
+					}		    		
 		             }
-					 if(null!=recipientList) {
+					 
+					 if(recipientList.isEmpty()) {
+						 recipientList.add(dto.getCreatedBy().getEmail());	
+					 }
+					 
+					 List<UserDto> purchaseManagerList=userService.findDtos("getUserListByRole", AbstractContextServiceImpl.getParamMap("value", AppBaseConstant.ROLE_PURCHASE_MANAGER_ADMIN));
+					 
+					 
+					 if (finalapprover == null || finalapprover.isEmpty()) {
+						 finalapprover=purchaseManagerList.get(0).getName();
+						} 
+					 
+//					 if(null!=recipientList) {
 					 mailDto.setSubject("QCF Acceptance Mail - "+ qcfno);
-		    			mailDto.setMailContent("<p>Hi,</p><br><p>The QCF "+qcfno+" has been by approved by: "+recepient+"<br><p>Regards,</p><br>Team Alkyl<p></p>");
+		    	     mailDto.setMailContent("<p>Hi Sir/Madam,</p><br><p>The QCF "+qcfno+" has been by approved by: "+finalapprover+"<br><p>Regards,</p><br>Team Alkyl<p></p>");
 
 
 		    			mailDto.setRecipientList(recipientList);
 		    			mailService.sendEmail(mailDto,true);
-					 }
+	//				 }
 	           
 	        } catch (MalformedURLException ex) {
 	            ex.printStackTrace();
@@ -543,7 +567,7 @@ public class AnnexureServiceImpl extends AbstractContextServiceImpl<Annexure, An
 		params.put("Id", annexureId);		
 		AnnexureDto dto=annexureService.findDto("getAnnexureById", params);
 	    String qcfno=dto.getEnquiry().getQcfNo();
-	    String recepient=dto.getQcf_to_mailid();
+	    String finalapprover=dto.getQcf_to_mailid();
 	    
 	    
 		 // Create a trust manager that does not validate certificate chains
@@ -612,22 +636,39 @@ public class AnnexureServiceImpl extends AbstractContextServiceImpl<Annexure, An
 
 						
 						MailDto mailDto = new MailDto();
-	
-					 for(QCFApproverSAPDto dtos:maildto){
-					//	 ccList.add(dtos);	
-						 
-					String group= dtos.getGroup();
+						
+						  List<String> recipientList = new ArrayList<>();
+						
+						for(QCFApproverSAPDto dtos:maildto){
+							//	 ccList.add(dtos);	
+								 
+							String group= dtos.getGroup();
 
-					if(group.equals("G2")) {
+							if(group.equals("G2")) {
+								recipientList.add(dtos.getEmailAddress());	
+							}		    		
+				             }
+							 
+							 if(recipientList.isEmpty()) {
+								 recipientList.add(dto.getCreatedBy().getEmail());	
+							 }
+							 
+							 List<UserDto> purchaseManagerList=userService.findDtos("getUserListByRole", AbstractContextServiceImpl.getParamMap("value", AppBaseConstant.ROLE_PURCHASE_MANAGER_ADMIN));
+							 
+							 
+							 if (finalapprover == null || finalapprover.isEmpty()) {
+								 finalapprover=purchaseManagerList.get(0).getName();
+								}
+	
 					//	recipientList.add(dtos.getEmailAddress());						
 		    			mailDto.setSubject("QCF Second Level Rejection Mail - "+ qcfno);
-		    			mailDto.setMailContent("<p>Hi,</p><br><p>The QCF "+qcfno+" has been by Rejected on Second Level by: "+recepient+"<br><p>Regards,</p><br>Team Alkyl<p></p>");
+		    			mailDto.setMailContent("<p>Hi,</p><br><p>The QCF "+qcfno+" has been by Rejected on Second Level by: "+finalapprover+"<br><p>Regards,</p><br>Team Alkyl<p></p>");
 
 
-		    			mailDto.setSingleRecipient((dtos.getEmailAddress()));
+		    			mailDto.setRecipientList(recipientList);
 		    			mailService.sendEmail(mailDto,true);
-					     }			    		
-		             }
+					     		    		
+		             
 	           
 	        } catch (MalformedURLException ex) {
 	            ex.printStackTrace();
@@ -645,6 +686,41 @@ public class AnnexureServiceImpl extends AbstractContextServiceImpl<Annexure, An
 		//return url;
 	//	return null;
 	}
+	
+	
+	@Transactional(propagation=Propagation.REQUIRED)
+	public void SendMailtoPMforAnnexureApproval(AnnexureDto annexureDto) {
+		// TODO Auto-generated method stub
+	try {
+			
+		Map<String, Object> params = new HashMap<String, Object>();
+		
+		params.put("enquiryId",annexureDto.getEnquiry().getEnquiryId());
+		
+		
+		 EnquiryDto enquiryList=vendorEnquiryService.findDto("getEnquirybyEnqID", params);
+		
+			MailDto mailDto = new MailDto();
+			
+			List<UserDto> purchaseManagerList=userService.findDtos("getUserListByRole", AbstractContextServiceImpl.getParamMap("value", AppBaseConstant.ROLE_PURCHASE_MANAGER_ADMIN));
+			
+			mailDto.setSubject("Annexure Submission for Enquiry No: " + annexureDto.getEnquiry().getEnquiryId());
+			mailDto.setMailContent("<p>Hi Sir/Madam</p>Annexure has been submitted against Enquiry No: "+annexureDto.getEnquiry().getEnquiryId()+" by " + enquiryList.getCreatedBy().getName()+ "<br><br> Please Login On Below link To Accept/Reject."+"<br><br><a href=https://portal.alkylamines.com/> https://portal.alkylamines.com/</a><br/><br/><br/>Regards<br/> Team Alkyl<br/> </body> </html>");
+			List<String> recipientList = new ArrayList<>();
+			recipientList.add(purchaseManagerList.get(0).getEmail());
+			mailDto.setRecipientList(recipientList);
+//			List<String> CcList = new ArrayList<>();
+//			CcList.add(enquiry.getEnquiry().getCreatedBy().getEmail());
+		//	CcList.add(ib.getBidder().getEnquiry().getCreatedBy().getEmail());
+		//	mailDto.setCcList(CcList);
+			
+			mailService.sendEmail(mailDto,true);
+			
+		} catch (Exception e) {
+			log.info("ERROR",e.getMessage());
+		}
+	}
+
 
 	
 	

@@ -66,6 +66,7 @@ public class PurchaseOrderDto extends CommonContextDto {
 	private Date prDate;
 	public String userID;
 	public String blocked;
+	public String itemCategory;
 
 	
 	public String getMessage() {
@@ -318,6 +319,12 @@ public class PurchaseOrderDto extends CommonContextDto {
 	}
 	public void setBlocked(String blocked) {
 		this.blocked = blocked;
+	}
+	public String getItemCategory() {
+		return itemCategory;
+	}
+	public void setItemCategory(String itemCategory) {
+		this.itemCategory = itemCategory;
 	}
 
 	

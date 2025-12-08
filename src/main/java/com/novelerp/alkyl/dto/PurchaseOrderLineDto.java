@@ -17,6 +17,7 @@ public class PurchaseOrderLineDto extends CommonContextDto{
 
 
 
+
 	@Override
 	public String toString() {
 		return "PurchaseOrderLineDto [purchaseOrderLineId=" + purchaseOrderLineId + ", purchaseOrder=" + purchaseOrder
@@ -31,7 +32,7 @@ public class PurchaseOrderLineDto extends CommonContextDto{
 				+ balanceLimit + ", actualQuantity=" + actualQuantity + ", balanceQuantity1=" + balanceQuantity1
 				+ ", blocked=" + blocked + ", poLineConditionList=" + poLineConditionList + ", parentPOLine="
 				+ parentPOLine + ", serviceList=" + serviceList + ", glno=" + glno + ", batch=" + batch + ", deleted="
-				+ deleted + ", orderNo=" + orderNo + "]";
+				+ deleted + ", orderNo=" + orderNo + ", wbsElement=" + wbsElement + "]";
 	}
 	/**
 	 * 
@@ -75,6 +76,7 @@ public class PurchaseOrderLineDto extends CommonContextDto{
 	public Double actualQuantity;
 	public Double balanceQuantity1;
 	public String blocked;
+	public String SAPServiceSheetNo;
 	
 	
 	
@@ -122,10 +124,15 @@ public class PurchaseOrderLineDto extends CommonContextDto{
 	private String batch;
 	private String deleted;
 	private String orderNo;
+	private String wbsElement;
 	
 	
-	
-	
+	public String getWbsElement() {
+		return wbsElement;
+	}
+	public void setWbsElement(String wbsElement) {
+		this.wbsElement = wbsElement;
+	}
 	public String getOrderNo() {
 		return orderNo;
 	}
@@ -350,6 +357,12 @@ public class PurchaseOrderLineDto extends CommonContextDto{
 	}
 	public void setBlocked(String blocked) {
 		this.blocked = blocked;
+	}
+	public String getSAPServiceSheetNo() {
+		return SAPServiceSheetNo;
+	}
+	public void setSAPServiceSheetNo(String sAPServiceSheetNo) {
+		SAPServiceSheetNo = sAPServiceSheetNo;
 	}
 	
 	

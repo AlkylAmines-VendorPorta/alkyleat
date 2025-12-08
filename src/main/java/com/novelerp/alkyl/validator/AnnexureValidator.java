@@ -78,4 +78,37 @@ public class AnnexureValidator implements Validator{
 		}
 			
 	}
+	
+	
+	public void validateAnnexureWinnerSelection(List<WinnerSelectionDto> winnerSelectionList,Errors errors){
+		try {
+			
+			boolean atLeastOneAllocated = false;
+
+			for (WinnerSelectionDto winner : winnerSelectionList) {
+				Double allocatedQty = winner.getAllocatedQty();
+			    if (allocatedQty != null && allocatedQty > 0) {
+			        atLeastOneAllocated = true;
+			        break; // Found one valid allocation, no need to continue
+			    }
+			}
+
+			if (!atLeastOneAllocated) {
+				  System.out.println("Error: At least one vendor should have allocated quantity.");
+				throw new RuntimeException("At least one vendor should have proposed quantity.");
+			  
+			    // Or throw exception / show UI message
+			}
+				
+		} catch (Exception e) {
+			log.info("ERROR",e.getMessage());
+			validationUtil.reject(errors, "Error", e.getMessage());
+		}
+		
+		
+}
+			
+	
+	
+	
 }

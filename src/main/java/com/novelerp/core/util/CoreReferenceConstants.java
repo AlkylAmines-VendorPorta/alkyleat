@@ -71,4 +71,7 @@ public class CoreReferenceConstants {
 	public static final String LocalStorage= "LocalStorage";
 	public static final String EARLY_PAYMENT_STATUS = "EARLY_PAYMENT_STATUS";
 	
+	/*Price Bid Condition Type for SAP*/
+	public static final String CONDITION_TYPE_SAP = "CONDITION_TYPE_SAP";
+	
 }

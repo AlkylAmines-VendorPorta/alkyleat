@@ -177,7 +177,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 			 else if (url.contains("/rest/saveSAPVendorfromWebservice")) {
 					return true;
 				}
-		
+	        else if(url.contains("/rest/downloadVendorManual")){
+		          return true;
+	}
 		else {
 			return false;
 		}

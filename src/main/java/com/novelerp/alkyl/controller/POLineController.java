@@ -34,11 +34,14 @@ import org.springframework.web.bind.annotation.ResponseBody;
 
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.novelerp.alkyl.dao.SSNApproverDao;
 import com.novelerp.alkyl.dto.AdvancePaymentDto;
 import com.novelerp.alkyl.dto.AdvanceShipmentNoticeLineDto;
 import com.novelerp.alkyl.dto.CostCenterSAPReadDto;
 import com.novelerp.alkyl.dto.PurchaseOrderDto;
 import com.novelerp.alkyl.dto.PurchaseOrderLineDto;
+import com.novelerp.alkyl.dto.SAPVendorDetailsinPortalDto;
+import com.novelerp.alkyl.dto.SSNApproverDto;
 import com.novelerp.alkyl.service.PurchaseOrderLineService;
 import com.novelerp.appbase.master.service.ReferenceListService;
 import com.novelerp.appbase.util.AppBaseConstant;
@@ -59,114 +62,149 @@ public class POLineController {
 	private ReferenceListService refListService;
 	@Autowired
 	private SystemConfiguratorService sysConfigService;
+	@Autowired
+	private SSNApproverDao ssnApproverDao;
 	
-	@PostMapping(value="/getPOLines/{poId}")
-	public @ResponseBody CustomResponseDto getPOLines(@PathVariable("poId") Long poId){
+//	@PostMapping(value="/getPOLines/{poId}")
+//	public @ResponseBody CustomResponseDto getPOLines(@PathVariable("poId") Long poId){
+//		List<PurchaseOrderLineDto> poLineList = poLineService.findDtos("getPOLineByPOId", AbstractContextServiceImpl.getParamMap("poId", poId));
+//		List<PurchaseOrderLineDto> serviceLineList = poLineService.findDtos("getServicesByPOId", AbstractContextServiceImpl.getParamMap("poId", poId));
+//		//Map<String, String> costList = refListService.getReferenceListMap(CoreReferenceConstants.COST_CENTER);
+//		
+////		 // Create a trust manager that does not validate certificate chains
+////        TrustManager[] trustAllCerts = new TrustManager[] {new X509TrustManager() {
+////                public java.security.cert.X509Certificate[] getAcceptedIssuers() {
+////                    return null;
+////                }
+////                public void checkClientTrusted(X509Certificate[] certs, String authType) {
+////                }
+////                public void checkServerTrusted(X509Certificate[] certs, String authType) {
+////                }
+////            }
+////        };
+//// 
+////        // Install the all-trusting trust manager
+////        SSLContext sc = null;
+////		try {
+////			sc = SSLContext.getInstance("SSL");
+////		} catch (NoSuchAlgorithmException e1) {
+////			// TODO Auto-generated catch block
+////			e1.printStackTrace();
+////		}
+////        try {
+////			sc.init(null, trustAllCerts, new java.security.SecureRandom());
+////		} catch (KeyManagementException e1) {
+////			// TODO Auto-generated catch block
+////			e1.printStackTrace();
+////		}
+////        HttpsURLConnection.setDefaultSSLSocketFactory(sc.getSocketFactory());
+//// 
+////        // Create all-trusting host name verifier
+////        HostnameVerifier allHostsValid = new HostnameVerifier() {
+////            public boolean verify(String hostname, SSLSession session) {
+////                return true;
+////            }
+////        };
+//// 
+////        // Install the all-trusting host verifier
+////        HttpsURLConnection.setDefaultHostnameVerifier(allHostsValid);
+////		
+////		
+////		String plant=poLineList.get(0).getPlant();
+////	
+//////		String url="http://103.231.11.54:8000/sap/bc/yweb03_ws_20?sap-client=009&PLANT="+plant;
+////	//String url=	"https://172.18.2.28:44300/sap/bc/yweb03_ws_20?sap-client=100&order=&plant=0001";
+////	 
+////		String order=poLineList.get(0).getPurchaseOrder().getPurchaseOrderNumber();
+////		 String url="https://172.18.2.29:44300/sap/bc/yweb03_ws_20?sap-client=100&order="+order+"&plant="+plant;
+////	//	 String url="https://172.18.2.36:44300/sap/bc/yweb03_ws_20?sap-client=100&order="+order+"&plant="+plant;
+////
+////		System.out.println(url);
+////		List<String> costcenterList = new ArrayList<>();
+////		URLConnection request=null;   
+////		try {
+////	            URL u = new URL(url);
+////	            request =  u.openConnection();
+////
+////	            request.connect();
+////
+////
+////	            BufferedReader br = new BufferedReader(new InputStreamReader(request.getInputStream()));
+////	            StringBuilder sb = new StringBuilder();
+////	            String line;
+////	            while ((line = br.readLine()) != null) {
+////	                sb.append(line + "\n");
+////	            }
+////	            System.out.println(sb);
+////	            br.close();
+////	            String[] dropdownelement = sb.toString().replaceAll("\"","").trim().split(",");
+////	         
+////	            
+////	            costcenterList = Arrays.asList(dropdownelement);
+////                
+////	           // return sb.toString();
+////
+////
+////	        } catch (MalformedURLException ex) {
+////	            ex.printStackTrace();
+////	        } catch (IOException ex) {
+////	            ex.printStackTrace();
+////	        }finally {
+////	            if (request != null) {
+////	                try {
+////	                	((HttpURLConnection) request).disconnect();
+////	                } catch (Exception ex) {
+////	                    ex.printStackTrace();
+////	                }
+////	            }
+////	        }
+////		Map<String, String> costList = new HashMap<>();
+////		for(String temp : costcenterList) {
+////			//costList.put(temp.split(":-")[0].trim(), temp.trim());
+////			costList.put(temp.split("-")[0].trim(), temp.trim());
+////		}
+//		
+//		
+//		
+//		//Map<String, String> getCostCenterfromSAP = getCostCenterfromSAP(poLineList);
+//		
+//		String pono=poLineList.get(0).getPurchaseOrder().getPurchaseOrderNumber();
+//		String poLineNo=poLineList.get(0).getLineItemNumber();
+//		//String doctyp=poLineList.get(0).getPurchaseOrder().getDoctyp();
+//		//List<PurchaseOrderLineDto> validatePoSSN = validatePoSSN(pono,poId,doctyp,serviceLineList);
+//		List<PurchaseOrderLineDto> validatePoSSN = validatePoSSN(pono,poId,serviceLineList,poLineNo);
+//		
+//		//Map<String, String> ssnFundList = getssnFundsfromSAP();
+//		
+//		Map<String, Object> params = new HashMap<String, Object>();
+//		params.put("value", AppBaseConstant.SSNVERSION);
+//		SystemConfiguratorDto sysConfig=sysConfigService.findDto("getSysConfiguratorByType",params);
+//		
+////		Map<String, String> ssnApproverList = refListService.getReferenceListMap(CoreReferenceConstants.SSN_APPROVER_HEAD_LIST);
+//		
+//		List<SSNApproverDto> ssnApproverList=new ArrayList<>();
+//		 ssnApproverList =  ssnApproverDao.getssnApproverList();
+//		
+//		CustomResponseDto resp = new CustomResponseDto("poLineList", poLineList);
+//		resp.addObject("serviceLineList", validatePoSSN);
+////		resp.addObject("costCenter", costList);
+//		//resp.addObject("costCenter", getCostCenterfromSAP);
+//		resp.addObject("SSNVersion", sysConfig.getName());
+//		resp.addObject("ssnApproverList", ssnApproverList);
+//		//resp.addObject("ssnFundList", ssnFundList);
+//		return resp;
+//	}
+	
+	
+	@PostMapping(value="/getPOLines/{poId}/{poLineNo}")
+	public @ResponseBody CustomResponseDto getPOLines(@PathVariable("poId") Long poId,@PathVariable("poLineNo") String poLineNo){
 		List<PurchaseOrderLineDto> poLineList = poLineService.findDtos("getPOLineByPOId", AbstractContextServiceImpl.getParamMap("poId", poId));
 		List<PurchaseOrderLineDto> serviceLineList = poLineService.findDtos("getServicesByPOId", AbstractContextServiceImpl.getParamMap("poId", poId));
-		//Map<String, String> costList = refListService.getReferenceListMap(CoreReferenceConstants.COST_CENTER);
-		
-//		 // Create a trust manager that does not validate certificate chains
-//        TrustManager[] trustAllCerts = new TrustManager[] {new X509TrustManager() {
-//                public java.security.cert.X509Certificate[] getAcceptedIssuers() {
-//                    return null;
-//                }
-//                public void checkClientTrusted(X509Certificate[] certs, String authType) {
-//                }
-//                public void checkServerTrusted(X509Certificate[] certs, String authType) {
-//                }
-//            }
-//        };
-// 
-//        // Install the all-trusting trust manager
-//        SSLContext sc = null;
-//		try {
-//			sc = SSLContext.getInstance("SSL");
-//		} catch (NoSuchAlgorithmException e1) {
-//			// TODO Auto-generated catch block
-//			e1.printStackTrace();
-//		}
-//        try {
-//			sc.init(null, trustAllCerts, new java.security.SecureRandom());
-//		} catch (KeyManagementException e1) {
-//			// TODO Auto-generated catch block
-//			e1.printStackTrace();
-//		}
-//        HttpsURLConnection.setDefaultSSLSocketFactory(sc.getSocketFactory());
-// 
-//        // Create all-trusting host name verifier
-//        HostnameVerifier allHostsValid = new HostnameVerifier() {
-//            public boolean verify(String hostname, SSLSession session) {
-//                return true;
-//            }
-//        };
-// 
-//        // Install the all-trusting host verifier
-//        HttpsURLConnection.setDefaultHostnameVerifier(allHostsValid);
-//		
-//		
-//		String plant=poLineList.get(0).getPlant();
-//	
-////		String url="http://103.231.11.54:8000/sap/bc/yweb03_ws_20?sap-client=009&PLANT="+plant;
-//	//String url=	"https://172.18.2.28:44300/sap/bc/yweb03_ws_20?sap-client=100&order=&plant=0001";
-//	 
-//		String order=poLineList.get(0).getPurchaseOrder().getPurchaseOrderNumber();
-//		 String url="https://172.18.2.29:44300/sap/bc/yweb03_ws_20?sap-client=100&order="+order+"&plant="+plant;
-//	//	 String url="https://172.18.2.36:44300/sap/bc/yweb03_ws_20?sap-client=100&order="+order+"&plant="+plant;
-//
-//		System.out.println(url);
-//		List<String> costcenterList = new ArrayList<>();
-//		URLConnection request=null;   
-//		try {
-//	            URL u = new URL(url);
-//	            request =  u.openConnection();
-//
-//	            request.connect();
-//
-//
-//	            BufferedReader br = new BufferedReader(new InputStreamReader(request.getInputStream()));
-//	            StringBuilder sb = new StringBuilder();
-//	            String line;
-//	            while ((line = br.readLine()) != null) {
-//	                sb.append(line + "\n");
-//	            }
-//	            System.out.println(sb);
-//	            br.close();
-//	            String[] dropdownelement = sb.toString().replaceAll("\"","").trim().split(",");
-//	         
-//	            
-//	            costcenterList = Arrays.asList(dropdownelement);
-//                
-//	           // return sb.toString();
-//
-//
-//	        } catch (MalformedURLException ex) {
-//	            ex.printStackTrace();
-//	        } catch (IOException ex) {
-//	            ex.printStackTrace();
-//	        }finally {
-//	            if (request != null) {
-//	                try {
-//	                	((HttpURLConnection) request).disconnect();
-//	                } catch (Exception ex) {
-//	                    ex.printStackTrace();
-//	                }
-//	            }
-//	        }
-//		Map<String, String> costList = new HashMap<>();
-//		for(String temp : costcenterList) {
-//			//costList.put(temp.split(":-")[0].trim(), temp.trim());
-//			costList.put(temp.split("-")[0].trim(), temp.trim());
-//		}
-		
-		
-		
-		//Map<String, String> getCostCenterfromSAP = getCostCenterfromSAP(poLineList);
-		
 		String pono=poLineList.get(0).getPurchaseOrder().getPurchaseOrderNumber();
+//		String poLineNo=poLineList.get(0).getLineItemNumber();
 		//String doctyp=poLineList.get(0).getPurchaseOrder().getDoctyp();
 		//List<PurchaseOrderLineDto> validatePoSSN = validatePoSSN(pono,poId,doctyp,serviceLineList);
-		List<PurchaseOrderLineDto> validatePoSSN = validatePoSSN(pono,poId,serviceLineList);
+		List<PurchaseOrderLineDto> validatePoSSN = validatePoSSN(pono,poId,serviceLineList,poLineNo);
 		
 		//Map<String, String> ssnFundList = getssnFundsfromSAP();
 		
@@ -174,7 +212,10 @@ public class POLineController {
 		params.put("value", AppBaseConstant.SSNVERSION);
 		SystemConfiguratorDto sysConfig=sysConfigService.findDto("getSysConfiguratorByType",params);
 		
-		Map<String, String> ssnApproverList = refListService.getReferenceListMap(CoreReferenceConstants.SSN_APPROVER_HEAD_LIST);
+//		Map<String, String> ssnApproverList = refListService.getReferenceListMap(CoreReferenceConstants.SSN_APPROVER_HEAD_LIST);
+		
+		List<SSNApproverDto> ssnApproverList=new ArrayList<>();
+		 ssnApproverList =  ssnApproverDao.getssnApproverList();
 		
 		CustomResponseDto resp = new CustomResponseDto("poLineList", poLineList);
 		resp.addObject("serviceLineList", validatePoSSN);
@@ -306,12 +347,11 @@ public class POLineController {
 	}
 	
 	
-	private List<PurchaseOrderLineDto> validatePoSSN(String PONO, Long poId,List<PurchaseOrderLineDto> serviceLineList) {
+	private List<PurchaseOrderLineDto> validatePoSSN(String PONO, Long poId,List<PurchaseOrderLineDto> serviceLineList,String poLineNo) {
 
-
-		String url ="https://172.18.2.36:44300/sap/bc/yweb03_ws_21?sap-client=100&pono=" + PONO;
-	//	String url ="https://172.18.2.29:44300/sap/bc/yweb03_ws_21?sap-client=100&pono=" + PONO;
-	
+		
+		// String url="https://172.18.2.29:44300/sap/bc/yweb03_WS_69?sap-client=100&pono="+PONO+"&poLineNo="+poLineNo;
+		 String url="https://172.18.2.36:44300/sap/bc/yweb03_WS_69?sap-client=100&pono="+PONO+"&poLineNo="+poLineNo;
 	
 		System.out.println(url);
 		ResponseDto resp = new ResponseDto();

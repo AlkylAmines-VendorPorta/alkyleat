@@ -26,6 +26,7 @@ import javax.net.ssl.TrustManager;
 import javax.net.ssl.X509TrustManager;
 
 import org.json.JSONArray;
+import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Controller;
@@ -373,7 +374,7 @@ public class AdvancePaymentController {
 					JSONArray newjsonlist=new JSONArray();
 					
 					String url="https://172.18.2.36:44300/sap/bc/yweb03_WS_55?sap-client=100&vendor=" + vendorSapCode;
-					//String url="https://172.18.2.29:44300/sap/bc/yweb03_WS_55?sap-client=100&vendor=" + vendorSapCode;
+				//	String url="https://172.18.2.29:44300/sap/bc/yweb03_WS_55?sap-client=100&vendor=" + vendorSapCode;
 				
 					System.out.println(url);
 
@@ -391,7 +392,29 @@ public class AdvancePaymentController {
 						}
 						System.out.println(sb);
 						br.close();
+						
+//						JSONObject obj = new JSONObject(sb.toString());
+						JSONArray obj = new JSONArray(sb.toString());
+						System.out.println(obj);
+						String Message = "";
+						
+						
+						
+						
+						JSONObject firstObj = obj.getJSONObject(0);
+						
+						// Check if the object has only "message" field
+					    if (firstObj.has("message")) {
+					        String message = firstObj.getString("message");
 
+					        if ("NO OUTSTANDING AS OF TODAY".equalsIgnoreCase(message)) {
+					            resp.setMessage("NO OUTSTANDING AS OF TODAY");
+					            resp.setSuccess(false);
+					            return resp;
+					            
+					        }
+					    }		
+//					    else {
 						//JSONObject obj = new JSONObject(sb.toString());
 						JSONArray headerArray=new JSONArray(sb.toString());
 						//System.out.println(headerArray);
@@ -402,26 +425,16 @@ public class AdvancePaymentController {
 						 AdvancePaymentDto[] dto = objJson.readValue(headerArray.toString(), AdvancePaymentDto[].class);
 						 
 						 List<AdvancePaymentDto> advancePaymentList= new ArrayList<AdvancePaymentDto>();
-						
-						 
-						 
-						 
 						 for(AdvancePaymentDto dtos:dto){
-							 
-
-							 
-//							 if(!dtos.getMessage().equals("")){     
-//								 advancePaymentList.add(dtos);     
-//							    }
-							 
 							advancePaymentList.add(dtos);
 			          	   
 			             }
-						 
-						 
-						 
 						 resp.addObject("advancePaymentList", advancePaymentList);
+						 resp.setSuccess(true);
+//						}
+						
 						 resp.addObject("role", role);
+						 
 						
 
 					} catch (MalformedURLException ex) {

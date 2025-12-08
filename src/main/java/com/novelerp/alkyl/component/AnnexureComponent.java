@@ -4,10 +4,14 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
+import com.novelerp.alkyl.controller.QCFController;
+import com.novelerp.alkyl.dto.PRLineDto;
 import com.novelerp.alkyl.dto.PraposedReasonDto;
 import com.novelerp.alkyl.service.PraposedReasonService;
 import com.novelerp.alkyl.service.WinnerSelectionService;
@@ -21,7 +25,11 @@ import com.novelerp.core.dto.CustomResponseDto;
 import com.novelerp.core.dto.MailDto;
 import com.novelerp.core.dto.ResponseDto;
 import com.novelerp.core.service.MailService;
+import com.novelerp.eat.dao.ItemBidDao;
+import com.novelerp.eat.dto.BidderDto;
+import com.novelerp.eat.dto.ItemBidDto;
 import com.novelerp.eat.dto.WinnerSelectionDto;
+import com.novelerp.eat.service.BidderService;
 import com.sap.document.sap.rfc.functions.ObjectFactory;
 
 @Component
@@ -45,6 +53,15 @@ public class AnnexureComponent {
 	@Autowired
 	private AttachmentService attService;
 	
+	@Autowired
+	private BidderService bidderService;
+	
+	@Autowired
+	private QCFController qcfController;
+	
+	@Autowired
+	private ItemBidDao itembidDao;
+	
 	
 
 	public List<WinnerSelectionDto> getWinnerSelectionByAnnexureId(Long annexureId){
@@ -61,6 +78,11 @@ public class AnnexureComponent {
 
 		CustomResponseDto resp=new CustomResponseDto();
 		try {
+			List<ItemBidDto> itemPRList = itembidDao.getprNumber(Long.parseLong(enquiryId));
+			List<ItemBidDto> itemPlantList = itembidDao.getprPlant(Long.parseLong(enquiryId));
+	      
+		  String PRNO = itemPRList.toString().replace("[", "").replace("]", "");
+		  String PlantName=itemPlantList.toString().replace("[", "").replace("]", "");
 			
 			
 			MailTemplateDto mailTemplate = mailTemplateService.getMailTemplateFromTemplateType(AppBaseConstant.QCF_APPROVAL_TEMPLATE);
@@ -74,6 +96,11 @@ public class AnnexureComponent {
 				mailTemplate.setSubject(subject);
 				map.put("@enquiryId@",enquiryId);
 				map.put("@qcfno@", qcfno);
+			    map.put("@prno@", PRNO);
+                map.put("@plant@", PlantName);
+			   
+				mailTemplate.setFilePath("D:/VendorQCFComparisonFileUpload/");
+				mailTemplate.setFileName("QCF_"+qcfno+".PDF");
 				
 				
 				List<String> toEmailIds = new ArrayList<>();
@@ -121,7 +148,8 @@ public class AnnexureComponent {
 				subject=subject.replace("@tomailId@", recipientName);
 				mailTemplate.setSubject(subject);
 				mailTemplate.setFilePath("D:/VendorQCFComparisonFileUpload/");
-				mailTemplate.setFileName("QuotationSS_"+enquiryId+".PDF");
+				mailTemplate.setFileName("QCF_"+qcfno+".PDF");
+			//	mailTemplate.setFileName("QuotationSS_"+enquiryId+".PDF");
 				
 //				if(att.size()>0) {
 //					mailTemplate.setFilePath(att.get(0).getPath());

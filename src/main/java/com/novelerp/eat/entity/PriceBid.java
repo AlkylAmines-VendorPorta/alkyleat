@@ -101,6 +101,7 @@ public class PriceBid extends ContextPO {
 	private String discountCharge;
 	private String vendorText;
 	private String vendorOfferNo;
+	private String markoutofstock;
 	
 	@Id
 	@SequenceGenerator(name = "t_price_bid_seq",sequenceName="t_price_bid_seq", allocationSize=1)
@@ -614,6 +615,17 @@ public class PriceBid extends ContextPO {
 	public void setVendorOfferNo(String vendorOfferNo) {
 		this.vendorOfferNo = vendorOfferNo;
 	}
+	
+	
+	@Column(name="markoutofstock")
+	public String getMarkoutofstock() {
+		return markoutofstock;
+	}
+	public void setMarkoutofstock(String markoutofstock) {
+		this.markoutofstock = markoutofstock;
+	}
+	
+	
 	
 	
 	

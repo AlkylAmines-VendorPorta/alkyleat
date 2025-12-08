@@ -46,24 +46,6 @@ public class PurchaseOrderLineServiceImpl extends AbstractContextServiceImpl<Pur
 	public List<PurchaseOrderLineDto> save(List<PurchaseOrderLineDto> poLineList,PurchaseOrderDto po, BPartnerDto partner){
 		if(!CommonUtil.isCollectionEmpty(poLineList)){
 			
-//			if(!po.getPstyp().equals("9")) {
-//			List<PurchaseOrderLineDto> oldAllData = poLineService.findDtos("getPOLineByPONumber",AbstractContextServiceImpl.getParamMap("poId", po.getPurchaseOrderId()));
-//			
-//			List<String> data=new ArrayList<>();
-//			List<String> newdata=new ArrayList<>();
-//			for(PurchaseOrderLineDto oldList:oldAllData) {
-//				data.add(oldList.getLineItemNumber());
-//			}
-//					
-//			for(PurchaseOrderLineDto newList:poLineList) {
-//				newdata.add(newList.getLineItemNumber());
-//			}
-//			
-//			List<String> deletedListinSAP= getDeletedLineNoList(data,newdata);
-	//		setisActiveinpoLine(deletedListinSAP, po.getPurchaseOrderNumber(),po.getPstyp());
-			
-//			}
-			
 			for(PurchaseOrderLineDto poLine : poLineList){
 				//List<PoLineConditionDto> poLineConditionList = poLine.getPoLineConditionList();
 				List<PurchaseOrderLineDto> serviceList = poLine.getServiceList();
@@ -127,6 +109,9 @@ public class PurchaseOrderLineServiceImpl extends AbstractContextServiceImpl<Pur
 		}else {
 			oldDto.setDeleted("");
 		}
+		
+		oldDto.setWbsElement(newDto.getWbsElement());
+	
 		
 //		if("B".equalsIgnoreCase(newDto.getBlocked())){
 //			oldDto.setDeleted("X");
@@ -256,6 +241,8 @@ private void updateisActiveforServiceLine(Long purchaseOrderLineId) {
 		}else {
 			oldDto.setDeleted("");
 		}
+		
+		oldDto.setWbsElement(newDto.getWbsElement());
 		return oldDto;
 	}
 	
@@ -266,25 +253,6 @@ private void updateisActiveforServiceLine(Long purchaseOrderLineId) {
 	public List<PurchaseOrderLineDto> saveService(List<PurchaseOrderLineDto> serviceList,PurchaseOrderDto po, BPartnerDto partner,PurchaseOrderLineDto poLineItem){
 		List<PurchaseOrderLineDto> newServiceList = new ArrayList<>(); 
 		if(!CommonUtil.isCollectionEmpty(serviceList)){
-			
-//			List<PurchaseOrderLineDto> oldserviceLinepoData = getoldServiceList(poLineItem.getPurchaseOrderLineId());
-//					
-//			
-//			List<String> oldServicedata=new ArrayList<>();
-//			List<String> newServicedata=new ArrayList<>();
-//
-//			for(PurchaseOrderLineDto oldList:oldserviceLinepoData) {
-//				oldServicedata.add(oldList.getLineItemNumber());
-//			}
-					
-//			for(PurchaseOrderLineDto newList:serviceList) {
-//				newServicedata.add(newList.getLineItemNumber());
-//			}
-//			
-//			List<String> deletedServiceListinSAP= getServiceDeletedLineNoList(oldServicedata,newServicedata);
-//			setisActiveinServicePOLine(deletedServiceListinSAP, po.getPurchaseOrderNumber(), poLineItem);
-			
-			
 			
 			for(PurchaseOrderLineDto service : serviceList){
 				
@@ -307,7 +275,6 @@ private void updateisActiveforServiceLine(Long purchaseOrderLineId) {
 				newServiceList.add(service);
 			}
 			
-			//   List<PurchaseOrderLineDto> oldserviceLinepoData = poLineService.findDtos("getoldServiceLineByPOLineId",AbstractContextServiceImpl.getParamMap("poLineId", poLineItem.getPurchaseOrderLineId()));
 		}
 		
 		return newServiceList;

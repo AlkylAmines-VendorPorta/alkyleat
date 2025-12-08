@@ -139,7 +139,9 @@ public class AdvancePaymentServiceImpl extends AbstractContextServiceImpl<Advanc
 		oldDto.setIgstAmount(newDto.getIgstAmount());
 		oldDto.setCgstAmount(newDto.getCgstAmount());
 		oldDto.setSgstAmount(newDto.getSgstAmount());
-	//	oldDto.setStatus(AppBaseConstant.EARLY_PAYMENT_STATUS_IN_PROGRESS);
+		if(oldDto.getStatus().equals(AppBaseConstant.EARLY_PAYMENT_STATUS_REJECTED)) {
+		   oldDto.setStatus(AppBaseConstant.EARLY_PAYMENT_STATUS_IN_PROGRESS);
+		}
 		oldDto.setGapinDays(newDto.getGapinDays());
 		oldDto.setNetPayableAmount(newDto.getNetPayableAmount());
 		oldDto.setActualPaymentDate(newDto.getActualPaymentDate());
@@ -236,11 +238,12 @@ public class AdvancePaymentServiceImpl extends AbstractContextServiceImpl<Advanc
 				List<String> recipientList = new ArrayList<>();
 			
 			    recipientList.add("vacct4@alkylamines.com");
-				recipientList.add("ssatle@alkylamines.com");
+				recipientList.add("finance@alkylamines.com");
 		//		recipientList.add("saphelpdesk@alkylamines.com");
 				mailDto.setRecipientList(recipientList);
 				List<String> CcList = new ArrayList<>();
 				CcList.add("vacct2@alkylamines.com");
+				CcList.add("shegde@alkylamines.com");
 				//CcList.add(enquiry.getEnquiry().getCreatedBy().getEmail());
 			
 				mailDto.setCcList(CcList);
@@ -579,7 +582,8 @@ public class AdvancePaymentServiceImpl extends AbstractContextServiceImpl<Advanc
 			         
 //			    mailDto.setMailContent("<p>Hello Team,</p><br><p>Your Pre-Payment Request has been approved for below documents "+htmltable +"</p><p>Kindly provide credit note of Rs. Basic "+newTotalInterestAmount + " + " + gstAmount +" GST. Total "+ newTotalGrossAmount+" for pre-payment discount</p><br><p>Regards,<br>ALKYL AMINES CHEMICALS LTD.</p>");
 				
-				 mailDto.setMailContent("<p>Hello Team,</p><br><p>Your Pre-Payment Request has been approved for below documents "+htmltable +"</p><p>Kindly provide credit note of Rs. Basic "+newTotalInterestAmount + " + " +" GST as applicable for pre-payment discount. </p><br><p>Regards,<br>ALKYL AMINES CHEMICALS LTD.</p>");
+//				 mailDto.setMailContent("<p>Hello Team,</p><br><p>Your Pre-Payment Request has been approved for below documents "+htmltable +"</p><p>Kindly provide credit note of Rs. Basic "+newTotalInterestAmount + " + " +" GST as applicable for pre-payment discount. </p><br><p>Regards,<br>ALKYL AMINES CHEMICALS LTD.</p>");
+				 mailDto.setMailContent("<p>Hello Team,</p><br><p>Your Pre-Payment Request has been approved for below documents "+htmltable +"</p><p>Kindly provide credit note of Rs. "+newTotalInterestAmount+" for pre-payment discount. </p><br><p>Regards,<br>ALKYL AMINES CHEMICALS LTD.</p>");
 				List<String> recipientList = new ArrayList<>();
 			
 				recipientList.add(dto.getCreatedBy().getEmail());
@@ -589,8 +593,9 @@ public class AdvancePaymentServiceImpl extends AbstractContextServiceImpl<Advanc
 				mailDto.setRecipientList(recipientList);
 				List<String> CcList = new ArrayList<>();
 				CcList.add("vacct4@alkylamines.com");
-				CcList.add("ssatle@alkylamines.com");	
+				CcList.add("finance@alkylamines.com");	
 				CcList.add("vacct2@alkylamines.com");	
+				CcList.add("shegde@alkylamines.com");
 				mailDto.setCcList(CcList);
 				
 				mailService.sendEmail(mailDto,true);

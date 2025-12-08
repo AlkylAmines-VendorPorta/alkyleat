@@ -68,7 +68,7 @@ public class GateEntryDaoImpl extends AbstractJpaDAO<GateEntry, GateEntryDto> im
 	public String getAllRecordsExceptClosed() {
 		StringBuilder jpql = new StringBuilder(" SELECT A FROM GateEntry A ")
 				.append(" INNER JOIN FETCH A.createdBy B ")
-				.append(" INNER JOIN FETCH B.userDetails C ")
+				.append(" LEFT JOIN FETCH B.userDetails C ")
 				.append("WHERE A.isActive = 'Y' and A.status != '"+AppBaseConstant.GATEENTRYCLOSED+"' and A.status != '"+AppBaseConstant.GECLOSED+"'");
 		return jpql.toString();
 	}
@@ -119,5 +119,29 @@ public class GateEntryDaoImpl extends AbstractJpaDAO<GateEntry, GateEntryDto> im
 //   		
 //   		return where.toString();
 // 	}
+	
+	
+//	public String getRGPRecordsExceptClosed() {
+//		StringBuilder jpql = new StringBuilder(" SELECT A FROM GateEntry A ")
+//				.append(" INNER JOIN FETCH A.createdBy B")
+//				.append(" LEFT JOIN FETCH B.userDetails C ")
+//				.append(" LEFT JOIN FETCH A.hod D ")
+//				.append(" LEFT JOIN FETCH A.fh E ")
+//				.append(" LEFT JOIN FETCH A.commercial F ")
+//				.append(" WHERE A.isActive = 'Y' and A.docType='RGP' and A.status != '"+AppBaseConstant.GATEENTRYCLOSED+"' and A.status != '"+AppBaseConstant.GECLOSED+"'");
+//		return jpql.toString();
+//	}
+	
+	
+	public String getRGPRecordsExceptClosed() {
+		StringBuilder jpql = new StringBuilder(" SELECT A FROM GateEntry A ")
+				.append(" INNER JOIN FETCH A.createdBy B")
+				.append(" LEFT JOIN FETCH B.userDetails C ")
+				.append(" LEFT JOIN FETCH A.hod D ")
+				.append(" LEFT JOIN FETCH A.fh E ")
+				.append(" LEFT JOIN FETCH A.commercial F ")
+				.append(" WHERE A.isActive = 'Y' and A.docType='RGP' and A.returnBy BETWEEN :startReturnBy and :endReturnBy and A.status != '"+AppBaseConstant.GATEENTRYCLOSED+"' and A.status != '"+AppBaseConstant.GECLOSED+"'");
+		return jpql.toString();
+	}
 
 }

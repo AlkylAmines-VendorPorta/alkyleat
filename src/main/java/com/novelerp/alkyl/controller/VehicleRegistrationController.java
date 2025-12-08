@@ -764,9 +764,7 @@ public class VehicleRegistrationController {
 				//	String url="https://172.18.2.33:44300/sap/bc/yweb03_ws_35?sap-client=110&pono=" + pono;
 				//	String url="https://172.18.2.36:44300/sap/bc/yweb03_ws_35?sap-client=100&pono=" + pono;
 				String url=	"https://172.18.2.36:44300/sap/bc/yweb03_ws_41?sap-client=100&pono="+ pono;
-				//	 String url="https://172.18.2.36:44300/sap/bc/yweb03_ws_21?sap-client=100&pono=" + pono;
-				//	 String url="https://172.18.2.33:44300/sap/bc/yweb03_ws_21?sap-client=110&pono=" + pono;
-				//	String url="https://172.18.2.28:44300/sap/bc/yweb03_ws_21?sap-client=100&pono="+pono;
+				
 				//	String url="https://172.18.2.28:44300/sap/bc/yweb03_ws_22?sap-client=100&VENDOR=" + vendorSapCode;
 				//	String url = "https://172.18.2.33:44300/sap/bc/yweb03_ws_22?sap-client=110&VENDOR=" + vendorSapCode;
 					

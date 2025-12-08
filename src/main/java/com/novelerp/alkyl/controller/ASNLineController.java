@@ -129,8 +129,10 @@ public class ASNLineController {
 		
 		
        String pono=asnLineList.get(0).getPoLine().getPurchaseOrder().getPurchaseOrderNumber();
+       
+       String poLineNo=asnLineList.get(0).getPoLine().getLineItemNumber();
 		
-		List<AdvanceShipmentNoticeLineDto> validateSSN = validateSSN(pono,asnId,serviceLineList);
+		List<AdvanceShipmentNoticeLineDto> validateSSN = validateSSN(pono,asnId,serviceLineList,poLineNo);
 		//List<AdvanceShipmentNoticeLineDto> validateASNContractPo = validateASNContractPo(pono,asnId,asnLineList);
 		
 		
@@ -438,7 +440,7 @@ public class ASNLineController {
 	}
 	
 	private List<AdvanceShipmentNoticeLineDto> validateSSN(String PONO, Long asnId,
-			List<AdvanceShipmentNoticeLineDto> serviceLineList) {
+			List<AdvanceShipmentNoticeLineDto> serviceLineList,String poLineNo) {
 		
 		 // Create a trust manager that does not validate certificate chains
         TrustManager[] trustAllCerts = new TrustManager[] {new X509TrustManager() {
@@ -479,10 +481,13 @@ public class ASNLineController {
         HttpsURLConnection.setDefaultHostnameVerifier(allHostsValid);
 
 
-		String url ="https://172.18.2.36:44300/sap/bc/yweb03_ws_21?sap-client=100&pono=" + PONO;
-    //    String url ="https://172.18.2.29:44300/sap/bc/yweb03_ws_21?sap-client=100&pono=" + PONO;
+	//	String url ="https://172.18.2.36:44300/sap/bc/yweb03_ws_21?sap-client=100&pono=" + PONO;
+     //   String url ="https://172.18.2.29:44300/sap/bc/yweb03_ws_21?sap-client=100&pono=" + PONO;
 
 		
+       // String url="https://172.18.2.29:44300/sap/bc/yweb03_WS_69?sap-client=100&pono="+PONO+"&poLineNo="+poLineNo;
+        String url="https://172.18.2.36:44300/sap/bc/yweb03_WS_69?sap-client=100&pono="+PONO+"&poLineNo="+poLineNo;
+        
 		System.out.println(url);
 		ResponseDto resp = new ResponseDto();
 		URLConnection request = null;

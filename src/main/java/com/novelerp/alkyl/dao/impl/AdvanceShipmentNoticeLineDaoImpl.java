@@ -40,7 +40,7 @@ public class AdvanceShipmentNoticeLineDaoImpl extends AbstractJpaDAO<AdvanceShip
 				.append(" LEFT JOIN FETCH A.parentASNLine E ")
 				.append(" LEFT JOIN FETCH A.asnLineCostCenter F ")
 				.append(" INNER JOIN FETCH B.createdBy G ")
-				.append(" INNER JOIN FETCH G.userDetails H ")	
+				.append(" LEFT JOIN FETCH G.userDetails H ")	
 				.append(" LEFT JOIN FETCH B.invoice I")
 				.append(" WHERE  A.isActive = 'Y' and B.advanceShipmentNoticeId =:asnId and E.advanceShipmentNoticeLineId is null and A.deliveryQuantity>0  ")
 				.append(" Order By C.lineItemNumber ");
@@ -124,7 +124,7 @@ public class AdvanceShipmentNoticeLineDaoImpl extends AbstractJpaDAO<AdvanceShip
 //				.append(" LEFT JOIN FETCH A.parentASNLine E ")
 //				.append(" LEFT JOIN FETCH A.asnLineCostCenter F ")
 				.append(" INNER JOIN FETCH B.createdBy G ")
-				.append(" INNER JOIN FETCH G.userDetails H ")				
+				.append(" LEFT JOIN FETCH G.userDetails H ")				
 				.append(" WHERE  A.isActive = 'Y' and B.advanceShipmentNoticeId =:asnId")
 //				.append(" WHERE  A.isActive = 'Y' and B.asnHeaderId =:asnHeaderId and A.deliveryQuantity>0  ")
 				.append(" Order By C.lineItemNumber ");

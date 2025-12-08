@@ -132,11 +132,33 @@ public class AnnexureController {
 		return resp;
 	}
 	
+//	@PostMapping(value="/submitAnnexure")
+//	public @ResponseBody CustomResponseDto submitAnnexure(@RequestBody AnnexureDto annexureDto){
+//		try{
+//			annexureDto.setStatus(AppBaseConstant.ANNEXURE_SUBMIT_STATUS);
+//			annexureDto = annexureService.saveAnnexure(annexureDto);
+//		}catch (Exception e) {
+//			Log.error(e.getMessage());
+//			return new CustomResponseDto(false,"Error While Saving Annexure");
+//		}
+//		CustomResponseDto resp = new CustomResponseDto(true,"Annexure Submitted Successfully");
+//		resp.addObject("annexure", annexureDto);
+//		return resp;
+//	}
+	
 	@PostMapping(value="/submitAnnexure")
 	public @ResponseBody CustomResponseDto submitAnnexure(@RequestBody AnnexureDto annexureDto){
 		try{
+			
+			    Errors errors = new Errors();
+			    annexureValidator.validateAnnexureWinnerSelection(annexureDto.getWinnerSelectionSet(), errors);
+		        if (errors.getErrorCount() > 0) {
+		            return new CustomResponseDto(false, errors.getErrorString());
+		        }
+			
 			annexureDto.setStatus(AppBaseConstant.ANNEXURE_SUBMIT_STATUS);
 			annexureDto = annexureService.saveAnnexure(annexureDto);
+			annexureService.SendMailtoPMforAnnexureApproval(annexureDto);
 		}catch (Exception e) {
 			Log.error(e.getMessage());
 			return new CustomResponseDto(false,"Error While Saving Annexure");
@@ -266,6 +288,7 @@ public class AnnexureController {
 				try {
 					if(!recipientList.isEmpty()) {
 					//mailDto=annexureComponent.sendQCFApprovalMail(dto.getEnquiry().getEnquiryId().toString(),dto.getEnquiry().getQcfNo(),ccList,recipientList);
+						
 					
 					mailDto=annexureComponent.sendQCFApprovalMail(dto.getEnquiry().getEnquiryId().toString(),dto.getEnquiry().getQcfNo(),recipientList,recipientName);	
 					
@@ -395,6 +418,8 @@ public class AnnexureController {
 			 HashMap<String, Object> propertyValueMap = new HashMap<>();
 			
 			   propertyValueMap.put("finalApprovalStatus", AppBaseConstant.ANNEXURE_REJECT_STATUS);
+			   propertyValueMap.put("firstLevelApprovalStatus", null);
+			   propertyValueMap.put("isMailsentFinalApproval", null);
 			   int result1 = vendorEnquiryService.updateByJpql(
 						propertyValueMap,
 						AbstractContextServiceImpl.getParamMap("enquiryId",QCFList.get(0).getEnquiry().getEnquiryId()));
@@ -414,15 +439,7 @@ public class AnnexureController {
 		
 		ResponseDto respDto = null;
 		try {
-		//	Errors errors = new Errors();
-			/*List<WinnerSelectionDto> winnerSelectionList=winnerSelectionService.findDtos("getWinnerSelectionByAnnexureId", AbstractContextServiceImpl.getParamMap("annexureId", annexureId));*/
-			/*List<WinnerSelectionDto> winnerSelectionList=annexureComponent.getWinnerSelectionByAnnexureId(annexureId);
-			annexureValidator.validateApprove(winnerSelectionList,contextService.getDefaultRole().getValue(), errors);			
-			if(errors.getErrorCount()>0){
-				return new CustomResponseDto(false, errors.getErrorString());
-			}*/
-			
-			
+
 			respDto=annexureService.updateFinalApproval(annexureId);		
 			
 			if(respDto.isHasError()){

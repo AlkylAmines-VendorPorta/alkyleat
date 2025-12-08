@@ -1,5 +1,7 @@
 package com.novelerp.alkyl.service.impl;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
@@ -32,10 +34,15 @@ import com.novelerp.appcontext.dto.UserDto;
 import com.novelerp.appcontext.entity.User;
 import com.novelerp.appcontext.service.BPartnerService;
 import com.novelerp.appcontext.service.ContextService;
+import com.novelerp.appcontext.service.UserService;
 import com.novelerp.appcontext.service.impl.AbstractContextServiceImpl;
+import com.novelerp.core.dto.MailDto;
 import com.novelerp.core.dto.ResponseDto;
 import com.novelerp.core.exception.CustomException;
+import com.novelerp.core.service.MailService;
 import com.novelerp.core.util.DateUtil;
+import com.novelerp.eat.dto.BidderDto;
+import com.novelerp.eat.dto.ItemBidDto;
 import com.novelerp.eat.service.ItemBidService;
 
 @Service
@@ -68,6 +75,12 @@ public class PRServiceImpl extends AbstractContextServiceImpl<PR, PRDto> impleme
 	
 	@Autowired
 	private PRService prService;
+	
+	@Autowired
+	private MailService mailService;
+	
+	@Autowired
+	private UserService userService;
 	
 	@PostConstruct
 	protected void init() {
@@ -430,4 +443,85 @@ public class PRServiceImpl extends AbstractContextServiceImpl<PR, PRDto> impleme
    		return params;
 	}
 	
+	
+	
+	
+	@Override
+	public List<PRDto> getPRDetails(PRReadDto dto) {
+		Map<String, Object> params=getParameterMapforDto(dto);
+		String query=prDao.getPRDetailsDao(dto);
+		List<PRDto> prList=findDtosByQuery(query, params);
+		return prList;
+	}
+	private Map<String,Object> getParameterMapforDto(PRReadDto dto){
+		Map<String, Object> params = new HashMap<String, Object>();
+
+   		if(dto.getPrDateFrom()!=null && dto.getPrDateTo()!=null){
+   			params.put("prDateFrom", dto.getStartprDateFrom());
+   			dto.setPrDateFrom(dto.getStartprDateFrom());
+   			params.put("prDateTo", dto.getLastprDateTo());
+   			dto.setPrDateTo(dto.getLastprDateTo());
+//   			params.put("fromDate", dto.getPrDateFrom());
+//			params.put("toDate", dto.getPrDateTo());
+   		}
+   		if(dto.getPrDateFrom()!=null && dto.getPrDateTo()==null){
+//   			params.put("fromDate", dto.getPrDateFrom());
+   			params.put("prDateFrom", dto.getStartprDateFrom());
+			params.put("prDateTo", dto.getLastprDateFrom());
+			dto.setPrDateFrom((dto.getStartprDateFrom()));
+			dto.setPrDateTo(dto.getLastprDateFrom());
+   		}
+   		if(dto.getPrDateFrom()==null && dto.getPrDateTo()!=null){
+//   			params.put("toDate", dto.getPrDateTo());
+   			params.put("prDateFrom", dto.getStartprDateTo());
+			params.put("prDateTo", dto.getLastprDateTo());
+			dto.setPrDateFrom(dto.getStartprDateTo());
+			dto.setPrDateTo(dto.getLastprDateTo());
+   		}
+
+//   		if(dto.getPlant()!=null){
+//   			params.put("plant", dto.getPlant());
+//   		}
+   		
+   		if(null!=dto.getMultiplePlantList()){
+		      params.put("multiplePlantList", Arrays.asList(dto.getMultiplePlantList()));
+	     }
+   		
+   		return params;
+	}
+	
+	
+	
+	@Transactional(propagation=Propagation.REQUIRED)
+	public void sendMailtoPMforBA(PRDto prDto) {
+		// TODO Auto-generated method stub
+	try {
+			
+		Map<String, Object> params = new HashMap<String, Object>();
+		
+		params.put("prId", prDto.getPrId());
+		
+		PRDto Prdto=prService.findDto("getPRByPRID", params);
+		
+			String PRNO=Prdto.getPrNumber();
+			MailDto mailDto = new MailDto();
+			
+			List<UserDto> purchaseManagerList=userService.findDtos("getUserListByRole", AbstractContextServiceImpl.getParamMap("value", AppBaseConstant.ROLE_PURCHASE_MANAGER_ADMIN));
+			
+			mailDto.setSubject("Update: PR"+" - "+PRNO+" Has Been Released");
+			mailDto.setMailContent("<p>Hi Sir/Madam</p><br>PR Has Been Released By Plant Head "+prDto.getApprovedBy().getName()+" <br><br> Please Login On Below link To Assign Buyer."+"<br><br><a href=https://portal.alkylamines.com/> https://portal.alkylamines.com/</a><br/><br/><br/>  Regards<br/> Team Alkyl<br/> </body> </html>");
+			List<String> recipientList = new ArrayList<>();
+			recipientList.add(purchaseManagerList.get(0).getEmail());
+			mailDto.setRecipientList(recipientList);
+//			List<String> CcList = new ArrayList<>();
+//			CcList.add(enquiry.getEnquiry().getCreatedBy().getEmail());
+		//	CcList.add(ib.getBidder().getEnquiry().getCreatedBy().getEmail());
+		//	mailDto.setCcList(CcList);
+			
+			mailService.sendEmail(mailDto,true);
+			
+		} catch (Exception e) {
+			log.info("ERROR",e.getMessage());
+		}
+	}
 }

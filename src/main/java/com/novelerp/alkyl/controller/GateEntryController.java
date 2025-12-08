@@ -10,6 +10,10 @@ import java.net.URLConnection;
 import java.security.KeyManagementException;
 import java.security.NoSuchAlgorithmException;
 import java.security.cert.X509Certificate;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Date;
@@ -31,6 +35,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -40,6 +45,7 @@ import org.springframework.web.bind.annotation.ResponseBody;
 
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.ibm.icu.text.SimpleDateFormat;
 import com.novelerp.alkyl.component.GetGSTINDetails;
 import com.novelerp.alkyl.dto.CustomerDto;
 import com.novelerp.alkyl.dto.GateEntryDto;
@@ -52,6 +58,7 @@ import com.novelerp.alkyl.dto.PurchaseOrderDto;
 import com.novelerp.alkyl.dto.PurchaseOrderLineDto;
 import com.novelerp.alkyl.dto.SAPSalesOrderDto;
 import com.novelerp.alkyl.dto.SecurityPOItemDto;
+import com.novelerp.alkyl.entity.SAPVendorDetailsinPortal;
 import com.novelerp.alkyl.dto.GateEntryLineDto;
 
 import com.novelerp.alkyl.service.GateEntryLineService;
@@ -164,6 +171,23 @@ public class GateEntryController {
 		}
 
 		return resp;
+	}
+	
+	
+	@PostMapping(value = "/updateReturnDateGateEntry")
+	public @ResponseBody CustomResponseDto updateReturnDateGateEntry(@RequestBody GateEntryDto gateEntryDto) {
+
+		Map<String , Object> param = AbstractContextServiceImpl.getParamMap("returnBy", gateEntryDto.getReturnBy());
+		
+		int result = gateEntryService.updateByJpql(param,AbstractContextServiceImpl.getParamMap("gateEntryId", gateEntryDto.getGateEntryId()));
+		if (result > 0) {
+			CustomResponseDto resp = new CustomResponseDto(true, "Updated Successfully");
+			return resp;
+		} else {
+			return new CustomResponseDto(false, "Error While Updating");
+		}
+
+		
 	}
 	
 	
@@ -850,5 +874,32 @@ public class GateEntryController {
 		}
 
 	}
+	
+	
+	@Scheduled(cron = "0 0 9 * * ?")
+	@PostMapping(value = "/rgpReturnDateNotification")
+		public @ResponseBody void rgpReturnDateNotification() {
+		 
+		 LocalDate tomorrow = LocalDate.now().plusDays(1);
+		 Date startReturnBy = Date.from(tomorrow.atStartOfDay(ZoneId.systemDefault()).toInstant());
+		 Date endReturnBy = Date.from(tomorrow.atTime(LocalTime.MAX).atZone(ZoneId.systemDefault()).toInstant());
+		 
+		 Map<String, Object> param = AbstractContextServiceImpl.getParamMap("startReturnBy", startReturnBy);
+		 param.put("endReturnBy", endReturnBy);
+		 
+		 List<GateEntryDto> gateEntryListDto=gateEntryService.findDtos("getRGPRecordsExceptClosed", param);
+
+	        for (GateEntryDto pass : gateEntryListDto) {
+	        	
+	        	gateEntryService.sendRGPNotification(pass);
+	        	
+	        }
+		}
+	 
+
+
+
+	 
+
 
 }

@@ -30,6 +30,7 @@ public class PRLineDaoImpl extends AbstractJpaDAO<PRLine, PRLineDto> implements 
 		.append(" LEFT JOIN FETCH A.buyer E ")
 		.append(" LEFT JOIN FETCH B.createdBy F ")
 		.append(" LEFT JOIN FETCH B.releasedBy G ")
+		.append(" LEFT JOIN FETCH F.userDetails H ")
 		.append(" WHERE A.pr.prId=:prId and A.pr.isActive='Y' and A.isActive='Y' ");
 		jpql.append( " ORDER BY A.prLineNumber ASC");
 		return jpql.toString();
@@ -193,8 +194,10 @@ public class PRLineDaoImpl extends AbstractJpaDAO<PRLine, PRLineDto> implements 
 //		.append(" LEFT JOIN FETCH A.fixedVendor C ")
 //		.append(" LEFT JOIN FETCH A.desiredVendor D ")
 		.append(" LEFT JOIN FETCH A.buyer E ")
+		.append(" LEFT JOIN FETCH E.userDetails F ")
 		.append(" LEFT JOIN FETCH B.createdBy K ")
 		.append(" LEFT JOIN FETCH B.approvedBy I ")
+		
 //		.append(" INNER JOIN FETCH B.partner F ")
 //		.append(" LEFT JOIN FETCH B.requestedBy G ")
 //		.append(" LEFT JOIN FETCH B.tcApprover H ")
@@ -203,23 +206,39 @@ public class PRLineDaoImpl extends AbstractJpaDAO<PRLine, PRLineDto> implements 
 //		.append(" LEFT JOIN FETCH B.createdBy K ")
 //		.append(" LEFT JOIN FETCH G.approver L ")
 //		.append(" WHERE B.prId=:prId  and B.isActive='Y' and A.prLineNumber=:lineNo and A.isActive='Y' ");
-		.append(" WHERE B.prNumber=:prNumber  and B.isActive='Y' and A.prLineNumber=:lineNo and A.isActive='Y' ")
+
+		.append(" WHERE B.prNumber=:prNumber  and B.isActive='Y' and A.prLineNumber=:lineNo and A.isActive='Y'")
 		.append("  ORDER BY A.pr.releasedDate ASC,  A.prLineNumber ASC");
 	//	.append("  ORDER BY B.releasedDate ASC, A.prLineNumber ASC");
 		return jpql.toString();
 	}
 	
-	public String getPRLineByPRANDLINEorBuyer(){
+	
+	public String getPRLineByPRANDLINEforbuyer(){
 		StringBuilder jpql = new StringBuilder(" SELECT A FROM PRLine A ")
-		.append(" INNER JOIN FETCH A.pr B ")
-		.append(" LEFT JOIN FETCH A.buyer E ")	
+		.append(" LEFT JOIN FETCH A.pr B ")
+		.append(" LEFT JOIN FETCH A.buyer E ")
 		.append(" LEFT JOIN FETCH B.createdBy K ")
 		.append(" LEFT JOIN FETCH B.approvedBy I ")
-	//	.append(" WHERE E.purchaseGroup =:purchaseGroup and B.isActive='Y' and A.isActive='Y'");
-		.append(" WHERE B.prNumber=:prNumber and E.purchaseGroup =:purchaseGroup and B.isActive='Y' and A.prLineNumber=:lineNo and A.isActive='Y'");
-	//	jpql.append("  ORDER BY B.releasedDate ASC ");
+		.append(" WHERE B.prNumber=:prNumber  and B.isActive='Y' and A.prLineNumber=:lineNo and A.isActive='Y' and A.plant=:plant and A.pr.status='BA'")
+//		.append(" WHERE B.prNumber=:prNumber  and B.isActive='Y' and A.prLineNumber=:lineNo and A.isActive='Y' and A.plant=:plant")
+	//	.append(" WHERE B.prNumber=:prNumber  and B.isActive='Y' and A.prLineNumber=:lineNo and A.isActive='Y'")
+		.append("  ORDER BY A.pr.releasedDate ASC,  A.prLineNumber ASC");
+	//	.append("  ORDER BY B.releasedDate ASC, A.prLineNumber ASC");
 		return jpql.toString();
 	}
+	
+//	public String getPRLineByPRANDLINEorBuyer(){
+//		StringBuilder jpql = new StringBuilder(" SELECT A FROM PRLine A ")
+//		.append(" INNER JOIN FETCH A.pr B ")
+//		.append(" LEFT JOIN FETCH A.buyer E ")	
+//		.append(" LEFT JOIN FETCH B.createdBy K ")
+//		.append(" LEFT JOIN FETCH B.approvedBy I ")
+//	//	.append(" WHERE E.purchaseGroup =:purchaseGroup and B.isActive='Y' and A.isActive='Y'");
+//		.append(" WHERE B.prNumber=:prNumber and E.purchaseGroup =:purchaseGroup and B.isActive='Y' and A.prLineNumber=:lineNo and A.isActive='Y'");
+//	//	jpql.append("  ORDER BY B.releasedDate ASC ");
+//		return jpql.toString();
+//	}
 	
 	
 	public String getServiceLineByPRandLineItemNumber(){

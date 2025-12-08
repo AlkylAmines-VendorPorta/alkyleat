@@ -1,5 +1,6 @@
 package com.novelerp.alkyl.service;
 
+import java.util.Date;
 import java.util.List;
 
 import com.novelerp.alkyl.dto.GateEntryDto;
@@ -14,6 +15,8 @@ public interface GateEntryService extends CommonService<GateEntry, GateEntryDto>
 //	public List<GateEntryDto> getGateEntryByFilter(GateEntryReadDto dto);
 
 	GateEntryDto saveGateEntry(GateEntryDto dto);
+
+	void sendRGPNotification(GateEntryDto pass);
 
 
 }

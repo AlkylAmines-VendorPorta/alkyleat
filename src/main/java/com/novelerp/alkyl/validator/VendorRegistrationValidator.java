@@ -585,8 +585,11 @@ public class VendorRegistrationValidator implements Validator {
 		if(kycDto==null){
 			validationUtil.reject(errors, "EmptyKYC", "Fill KYC Details");
 		}
-		if(kycDto.getCancelledCheque()==null){
-			validationUtil.reject(errors, "Cancelled Cheque", "Cancelled Cheque connot be null");
+		
+		if(kycDto!=null){
+		       if(kycDto.getCancelledCheque()==null){
+			      validationUtil.reject(errors, "Cancelled Cheque", "Cancelled Cheque connot be null");
+		      }
 		}
 		
 		if(partnerDto!=null && "MANUFACTURER".equals(partnerDto.getVendorType()) && 

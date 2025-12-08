@@ -132,6 +132,7 @@ public final class AppBaseConstant {
 	public static  final String BIDDER_STATUS_APPROVED="APPR";
 	public static  final String BIDDER_STATUS_REJECTED="RJCT";
 	public static  final String BIDDER_STATUS_BID_SUBMITED="SBMT";
+	public static  final String BIDDER_STATUS_BID_REGRETED="REGRET";
 	public static  final String BIDDER_STATUS_TC_BID_SUBMITED="TBSU";
 	public static  final String BIDDER_STATUS_Price_BID_SUBMITED="PBSU";
 	public static  final String BIDDER_STATUS_EMD_PAYMENT="EMDP";
@@ -574,6 +575,9 @@ public final class AppBaseConstant {
 	
 	public static final String SCHEDULAR_TIME="0 0 10 * * ?";
 	
+	public static final String SCHEDULAR_TIME_OCR = "0 0/1 * * * ?";
+	public static final String SCHEDULAR_TIME_SSN_FROM_SAP = "0 0/50 * * * ?";
+	
 	/* SYSTEM CONFIGURATOR CONSTANTS */
 	public static final String  EAT_SFTP_ENABLED="eat.sftp.enabled";
 	public static final String  EAT_APP_CONTEXT_VERSION="eat.app.context.version";
@@ -684,6 +688,8 @@ public final class AppBaseConstant {
 	public static final String ASN_STATUS_101 = "GATE_IN_101";
 	public static final String ASN_STATUS_GATE_OUT_WITHOUT_PO = "GATE_OUT_WITHOUT_PO";
 	public static final String ASN_STATUS_GATE_OUT = "GATE_OUT";
+	public static final String ASN_STATUS_GATE_OUT_103_PENDING = "GATE_OUT(103_PENDING)";
+	public static final String ASN_STATUS_GATE_OUT_105_PENDING = "GATE_OUT(105_PENDING)";
 	public static final String ASN_STATUS_QC_PASSED = "QCP";
 	public static final String ASN_STATUS_QC_FAILED = "QCF";
 	public static final String ASN_STATUS_UNLOAD = "UNLOAD";
@@ -795,7 +801,7 @@ public final class AppBaseConstant {
 	public static final String PURCHASE_TEAM="purchase2@alkylamines.com";
 	public static final String PURCHASE_TEAM_1="purchase1@alkylamines.com";
 	public static final String TAX_TEAM="taxation@alkylamines.com";
-	public static final String Testing_Mail="sgayatri544@gmail.com";
+	public static final String Testing_Mail="gayatri@gmail.com";
 	
 	public static final String ASN_COST_CENTER="ASNCC";
 	public static final String ASN_STORAGE_LOCATION="ASNSL";
@@ -852,4 +858,15 @@ public final class AppBaseConstant {
 	public static final String GSTIN_STATUS_URL="https://einv-apisandbox.nic.in/eivital/v1.04/Master/gstin/";
 	public static final String ALKYL_USER_NAME="alkyl_maharashtra";
 	public static final String ALKYL_PASSWORD="AlkylS#123";
+	
+	
+	/*Price Bid Condition Type for SAP*/
+	public static final String Othercharge_Percent = "ZOTP";
+	public static final String Othercharge_Lumpsum = "ZOTV";
+	public static final String PCKGFWD_Percent = "ZPP1";
+	public static final String PCKGFWD_Lumpsum = "ZPV1";
+	public static final String Freight_Lumpsum = "FRB1";
+	public static final String Freight_perUnit = "FRC1";
+	public static final String Othercharge_perUnit = "ZOTQ";
+	
 }

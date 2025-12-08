@@ -98,6 +98,7 @@ public class PriceBidDto extends CommonContextDto {
 	private String discountCharge;
 	private String vendorText;
 	private String vendorOfferNo;
+	private String markoutofstock;
 	
 	public Long getPriceBidId() {
 		return priceBidId;
@@ -543,6 +544,12 @@ public class PriceBidDto extends CommonContextDto {
 	}
 	public void setVendorOfferNo(String vendorOfferNo) {
 		this.vendorOfferNo = vendorOfferNo;
+	}
+	public String getMarkoutofstock() {
+		return markoutofstock;
+	}
+	public void setMarkoutofstock(String markoutofstock) {
+		this.markoutofstock = markoutofstock;
 	}
 	
 	

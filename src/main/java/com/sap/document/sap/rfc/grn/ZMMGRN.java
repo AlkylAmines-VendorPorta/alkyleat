@@ -126,7 +126,10 @@ import javax.xml.datatype.XMLGregorianCalendar;
     "tplanum",
     "knumv",
     "rate",
-    "grndate"
+    "grndate",
+    "goodsrecipient",
+    "unloadingpoint",
+    "asntext"
 })
 public class ZMMGRN {
 
@@ -233,6 +236,12 @@ public class ZMMGRN {
     protected BigDecimal rate;
     @XmlElement(name = "grndate", required = true)
     protected String grnDate;
+    @XmlElement(name = "goodsrecipient", required = true)
+    protected String goodsrecipient;
+    @XmlElement(name = "unloadingpoint", required = true)
+    protected String unloadingpoint;
+    @XmlElement(name = "asntext", required = true)
+    protected String asntext;
     /**
      * Gets the value of the pstngdate property.
      * 
@@ -245,7 +254,31 @@ public class ZMMGRN {
         return pstngdate;
     }
 
-    /**
+    public String getGoodsrecipient() {
+		return goodsrecipient;
+	}
+
+	public void setGoodsrecipient(String goodsrecipient) {
+		this.goodsrecipient = goodsrecipient;
+	}
+
+	public String getUnloadingpoint() {
+		return unloadingpoint;
+	}
+
+	public void setUnloadingpoint(String unloadingpoint) {
+		this.unloadingpoint = unloadingpoint;
+	}
+
+	public String getAsntext() {
+		return asntext;
+	}
+
+	public void setAsntext(String asntext) {
+		this.asntext = asntext;
+	}
+
+	/**
      * Sets the value of the pstngdate property.
      * 
      * @param value

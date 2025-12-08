@@ -60,6 +60,8 @@ public class PurchaseOrderLine  extends ContextPO{
 	private String batch;
 	private String deleted;
 	private String orderNo;
+	private String wbsElement;
+	public String SAPServiceSheetNo;
 	
 	@Id
 	@SequenceGenerator(name = "t_purchase_order_line_seq", sequenceName = "t_purchase_order_line_seq", allocationSize = 1)
@@ -314,6 +316,26 @@ public class PurchaseOrderLine  extends ContextPO{
 	public void setOrderNo(String orderNo) {
 		this.orderNo = orderNo;
 	}
+	
+	
+	
+	@Column(name="wbselement")
+	public String getWbsElement() {
+		return wbsElement;
+	}
+	public void setWbsElement(String wbsElement) {
+		this.wbsElement = wbsElement;
+	}
+	
+	@Column(name="sap_service_sheet_no")
+	public String getSAPServiceSheetNo() {
+		return SAPServiceSheetNo;
+	}
+	public void setSAPServiceSheetNo(String sAPServiceSheetNo) {
+		SAPServiceSheetNo = sAPServiceSheetNo;
+	}
+	
+	
 	
 	
 	
