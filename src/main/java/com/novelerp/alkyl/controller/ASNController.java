@@ -2240,8 +2240,8 @@ public class ASNController {
 		String password = asn.getpass();
 		Long asnId = asn.getAdvanceShipmentNoticeId();
 
-	//	 String url="https://172.18.2.29:44300/sap/bc/yweb03_WS_65?sap-client=100&asnid="+asnId;
-		String url = "https://172.18.2.36:44300/sap/bc/yweb03_WS_65?sap-client=100&asnid=" + asnId;
+		 String url="https://172.18.2.29:44300/sap/bc/yweb03_WS_65?sap-client=100&asnid="+asnId;
+	//	String url = "https://172.18.2.36:44300/sap/bc/yweb03_WS_65?sap-client=100&asnid=" + asnId;
 
 		System.out.println(url);
 

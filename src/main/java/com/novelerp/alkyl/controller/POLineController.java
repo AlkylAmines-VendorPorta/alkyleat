@@ -350,8 +350,8 @@ public class POLineController {
 	private List<PurchaseOrderLineDto> validatePoSSN(String PONO, Long poId,List<PurchaseOrderLineDto> serviceLineList,String poLineNo) {
 
 		
-		// String url="https://172.18.2.29:44300/sap/bc/yweb03_WS_69?sap-client=100&pono="+PONO+"&poLineNo="+poLineNo;
-		 String url="https://172.18.2.36:44300/sap/bc/yweb03_WS_69?sap-client=100&pono="+PONO+"&poLineNo="+poLineNo;
+		 String url="https://172.18.2.29:44300/sap/bc/yweb03_WS_69?sap-client=100&pono="+PONO+"&poLineNo="+poLineNo;
+		// String url="https://172.18.2.36:44300/sap/bc/yweb03_WS_69?sap-client=100&pono="+PONO+"&poLineNo="+poLineNo;
 	
 		System.out.println(url);
 		ResponseDto resp = new ResponseDto();

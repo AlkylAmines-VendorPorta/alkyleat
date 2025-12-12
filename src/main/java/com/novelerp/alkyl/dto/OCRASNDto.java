@@ -16,6 +16,7 @@ public class OCRASNDto {
 	private String po_no;
 	private String grn_NO_105;
 	private String grn_NO_103;
+	private String posting_date;
 	private List<OCRASNItemDto> item;
 	public String getAdvanceShipmentNoticeNo() {
 		return advanceShipmentNoticeNo;
@@ -76,6 +77,12 @@ public class OCRASNDto {
 	}
 	public void setItem(List<OCRASNItemDto> item) {
 		this.item = item;
+	}
+	public String getPosting_date() {
+		return posting_date;
+	}
+	public void setPosting_date(String posting_date) {
+		this.posting_date = posting_date;
 	}
 	
 	

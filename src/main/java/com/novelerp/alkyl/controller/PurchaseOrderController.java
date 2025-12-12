@@ -10,6 +10,8 @@ import java.net.URLConnection;
 import java.security.KeyManagementException;
 import java.security.NoSuchAlgorithmException;
 import java.security.cert.X509Certificate;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.HashMap;
@@ -764,8 +766,8 @@ public class PurchaseOrderController {
 				//	String url="";
 					
 					
-		//			String url="https://172.18.2.29:44300/sap/bc/yweb03_WS_69?sap-client=100&pono="+pono+"&doctyp="+doctype+"&poLineNo="+poLineNo;
-					String url="https://172.18.2.36:44300/sap/bc/yweb03_WS_69?sap-client=100&pono="+pono+"&doctyp="+doctype+"&poLineNo="+poLineNo;
+					String url="https://172.18.2.29:44300/sap/bc/yweb03_WS_69?sap-client=100&pono="+pono+"&doctyp="+doctype+"&poLineNo="+poLineNo;
+		//			String url="https://172.18.2.36:44300/sap/bc/yweb03_WS_69?sap-client=100&pono="+pono+"&doctyp="+doctype+"&poLineNo="+poLineNo;
 					
 
 					System.out.println(url);
@@ -898,8 +900,8 @@ public class PurchaseOrderController {
 					HttpsURLConnection.setDefaultHostnameVerifier(allHostsValid);
 				
 					
-				//	String url="https://172.18.2.29:44300/sap/bc/yweb03_WS_69?sap-client=100&pono="+pono+"&doctyp="+doctype+"&poLineNo="+poLineNo;
-					String url="https://172.18.2.36:44300/sap/bc/yweb03_WS_69?sap-client=100&pono="+pono+"&doctyp="+doctype+"&poLineNo="+poLineNo;
+					String url="https://172.18.2.29:44300/sap/bc/yweb03_WS_69?sap-client=100&pono="+pono+"&doctyp="+doctype+"&poLineNo="+poLineNo;
+				//	String url="https://172.18.2.36:44300/sap/bc/yweb03_WS_69?sap-client=100&pono="+pono+"&doctyp="+doctype+"&poLineNo="+poLineNo;
 					
 				
 				
@@ -1411,8 +1413,11 @@ public class PurchaseOrderController {
 
 		// Install the all-trusting host verifier
 		HttpsURLConnection.setDefaultHostnameVerifier(allHostsValid);
+		String yesterday = LocalDate.now()
+                .minusDays(1)
+                .format(DateTimeFormatter.ofPattern("yyyyMMdd"));
 
-		String url = "http://172.18.2.29:44300/sap/bc/yweb03_WS_70?sap-client=100&todate=20250825";
+		String url = "http://172.18.2.29:44300/sap/bc/yweb03_WS_70?sap-client=100&todate="+yesterday+"";
 		// String
 		// url="https://172.18.2.29:44300/sap/bc/yweb03_WS_55?sap-client=100&vendor=" +
 		// vendorSapCode;

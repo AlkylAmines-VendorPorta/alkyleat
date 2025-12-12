@@ -114,8 +114,10 @@ public class DailySchedular {
 				System.out.println(ocrResp);
 				ObjectMapper mapper = new ObjectMapper();
 				String jsonString = null;
+				String webserviceURL = null;
+				OCRInvoiceDto ocrInvoiceDto = mapper.readValue(ocrResp, OCRInvoiceDto.class);
 				if(null!=asn.getAdvanceShipmentNoticeNo() && asn.getPo().getPstyp()!="9") {
-					OCRInvoiceDto ocrInvoiceDto = mapper.readValue(ocrResp, OCRInvoiceDto.class);
+					webserviceURL="https://172.18.2.29:44300/sap/bc/yweb03_WS_71?sap-client=100&json=";
 					OCRASNDto ocrASNDto = new OCRASNDto();
 					ocrASNDto.setAdvanceShipmentNoticeNo(asn.getAdvanceShipmentNoticeNo().toString());
 					ocrASNDto.setVendor_code(asn.getPo().getVendorCode());
@@ -126,6 +128,7 @@ public class DailySchedular {
 					ocrASNDto.setPo_no(ocrInvoiceDto.getInvoice_data().getPo_no());
 					ocrASNDto.setGrn_NO_103(asn.getSap103Id());
 					ocrASNDto.setGrn_NO_105(asn.getGrnId());
+					ocrASNDto.setPosting_date(asn.getPostingDate());
 					List<AdvanceShipmentNoticeLineDto> lineDto=asnLineService.findDtos("getASNLinesByASNId", AbstractContextServiceImpl.getParamMap("asnId", asn.getAdvanceShipmentNoticeId()));
 					List<OCRASNItemDto> list = new ArrayList<>();
 					for(AdvanceShipmentNoticeLineDto dto:lineDto) {
@@ -169,19 +172,56 @@ public class DailySchedular {
 					jsonString=mapper.writeValueAsString(ocrASNDto);
 					
 				}else {
-					OCRSSNDto ocrSSNDto = mapper.readValue(ocrResp, OCRSSNDto.class);
-					ocrSSNDto.setVendor_code(asn.getPo().getVendorCode());
+					webserviceURL="https://172.18.2.29:44300/sap/bc/yweb03_WS_68?sap-client=100&json=";
+					OCRASNDto ocrASNDto = new OCRASNDto();
+					ocrASNDto.setAdvanceShipmentNoticeNo(asn.getAdvanceShipmentNoticeNo().toString());
+					ocrASNDto.setVendor_code(asn.getPo().getVendorCode());
+					ocrASNDto.setFinal_amount(ocrInvoiceDto.getInvoice_data().getFinal_amount());
+					ocrASNDto.setInvoice_date(ocrInvoiceDto.getInvoice_data().getInvoice_date());
+					ocrASNDto.setInvoice_no(ocrInvoiceDto.getInvoice_data().getInvoice_no());
+					ocrASNDto.setPo_date(getOCRDate(asn.getPo().getDate().toString(), null));
+					ocrASNDto.setPo_no(ocrInvoiceDto.getInvoice_data().getPo_no());
+					ocrASNDto.setPosting_date(asn.getPostingDate());
 					List<AdvanceShipmentNoticeLineDto> lineDto=asnLineService.findDtos("getServiceLineByASNId", AbstractContextServiceImpl.getParamMap("asnId", asn.getAdvanceShipmentNoticeId()));
-					List<OCRSSNItem> SSNlineItems = new ArrayList<OCRSSNItem>();
+					List<OCRASNItemDto> list = new ArrayList<>();
 					for(AdvanceShipmentNoticeLineDto dto:lineDto) {
-						OCRSSNItem ocrSSNItem = new OCRSSNItem();
-						ocrSSNItem.setLine_no(dto.getPoLine().getLineItemNumber());
-						ocrSSNItem.setService_qty(Double.toString(dto.getPoLine().getPoQuantity()));
-						ocrSSNItem.setServiceSheetNo(dto.getPoLine().getSAPServiceSheetNo());
-						SSNlineItems.add(ocrSSNItem);
+					
+						for(OCRInvoiceItem ocritem:ocrInvoiceDto.getInvoice_data().getItem()) {
+							OCRASNItemDto ocrAsnDto = new OCRASNItemDto();
+							BigDecimal totalAmountGst =
+							        new BigDecimal(sanitizeAmount(ocritem.getAmount()))
+							            .add(new BigDecimal(sanitizeAmount(
+							                    ocritem.getCgst() != null && ocritem.getCgst().getAmount() != null
+							                            ? ocritem.getCgst().getAmount()
+							                            : "0"
+							            )))
+							            .add(new BigDecimal(sanitizeAmount(
+							                    ocritem.getIgst() != null && ocritem.getIgst().getAmount() != null
+							                            ? ocritem.getIgst().getAmount()
+							                            : "0"
+							            )))
+							            .add(new BigDecimal(sanitizeAmount(
+							                    ocritem.getSgst() != null && ocritem.getSgst().getAmount() != null
+							                            ? ocritem.getSgst().getAmount()
+							                            : "0"
+							            )));	
+								
+							ocrAsnDto.setInvoice_amount_with_gst(totalAmountGst.stripTrailingZeros().toPlainString());
+							ocrAsnDto.setLine_no(dto.getPoLine().getLineItemNumber()); 
+							ocrAsnDto.setGrn_qty(Double.toString(dto.getConfirmQuantity()));
+							ocrAsnDto.setItem_qty(Double.toString(dto.getPoLine().getPoQuantity()));
+							ocrAsnDto.setCgst_percent(ocritem.getCgst().getAmount());
+							ocrAsnDto.setCgst_rate(ocritem.getCgst().getRate());
+							ocrAsnDto.setIgst_percent(ocritem.getIgst().getAmount());
+							ocrAsnDto.setIgst_rate(ocritem.getIgst().getRate());
+							ocrAsnDto.setSgst_percent(ocritem.getSgst().getAmount());
+							ocrAsnDto.setSgst_rate(ocritem.getSgst().getRate());
+							list.add(ocrAsnDto);
+						}
+					
 					}
-					//  ocrSSNDto.getInvoice_data().setSsnlineItem(SSNlineItems);
-					jsonString = mapper.writeValueAsString(ocrSSNDto);
+					ocrASNDto.setItem(list);
+					jsonString=mapper.writeValueAsString(ocrASNDto);
 					
 				}
 				//String sapResp = forwardJsonToSap("https://172.18.2.29:44300/sap/bc/yweb03_WS_71?sap-client=100&json=", ocrInvoiceDto);
@@ -224,7 +264,7 @@ public class DailySchedular {
 				HttpsURLConnection.setDefaultHostnameVerifier(allHostsValid);
 				ObjectMapper mapper1 = new ObjectMapper();
 				
-				String url = "https://172.18.2.29:44300/sap/bc/yweb03_WS_71?sap-client=100&json="+ jsonString;
+				String url = webserviceURL+ jsonString;
 			
 				System.out.println(url);
 
